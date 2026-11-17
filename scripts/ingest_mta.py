@@ -27,6 +27,9 @@ from pathlib import Path
 from typing import Any
 
 from agentic_fpa.snapshot import create_release, sha256_file
+from agentic_fpa.release_identity import (
+    content_fingerprint, run_token, unique_release_id, validate_prefix
+)
 
 BASE = "https://data.ny.gov"
 SOURCES = {
@@ -406,15 +409,17 @@ def discover(year: int) -> dict[str, Any]:
 
 
 def ingest(args: argparse.Namespace) -> dict[str, Any]:
-    release_id = args.release_id
-    if not release_id or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}", release_id):
-        raise ValueError("Supply safe explicit --release-id")
+    prefix = validate_prefix(args.release_prefix)
+    # Candidate identity is owned by the workflow run and retry attempt (or
+    # random local invocation). The content digest is calculated after download.
+    invocation_token = run_token()
+    staging_id = f"{prefix}-{invocation_token}-staging"
     root = Path(args.data_root)
-    raw_dir = root / "raw" / release_id
-    stage_dir = root / "staging" / release_id
+    raw_dir = root / "raw" / staging_id
+    stage_dir = root / "staging" / staging_id
     releases_dir = root / "releases"
-    if raw_dir.exists() or stage_dir.exists() or (releases_dir / release_id).exists():
-        raise FileExistsError(f"Release staging or raw path already exists: {release_id}")
+    if raw_dir.exists() or stage_dir.exists():
+        raise FileExistsError(f"Invocation staging already exists: {staging_id}")
     raw_dir.mkdir(parents=True, exist_ok=False)
     stage_dir.mkdir(parents=True, exist_ok=False)
     source_audit = {}
@@ -472,8 +477,38 @@ def ingest(args: argparse.Namespace) -> dict[str, Any]:
                 "No fully overlapping financial/ridership/overtime periods; "
                 "refusing to publish a nominally integrated dataset"
             )
+        # The digest encodes all raw bytes, curated bytes, and transformation
+        # options; the run token prevents reuse across identical source data.
+        selection = {
+            "year": args.year,
+            "financial_plan_year": args.plan_year,
+            "scenario": args.scenario,
+            "expense_type": args.expense_type,
+            "source_agency_mapping": labels,
+        }
+        fingerprint = content_fingerprint(
+            {name: item["sha256"] for name, item in source_audit.items()},
+            {
+                name: sha256_file(stage_dir / f"{name}.csv")
+                for name in ("financial", "ridership", "overtime")
+            },
+            selection,
+        )
+        release_id = unique_release_id(prefix, invocation_token, fingerprint)
+        raw_final = root / "raw" / release_id
+        if raw_final.exists() or (releases_dir / release_id).exists():
+            raise FileExistsError(f"Release identity already in use: {release_id}")
+
         report = {
-            "release_id": release_id, "year": args.year,
+            "release_id": release_id,
+            "release_identity": {
+                "run_token": invocation_token,
+                "data_fingerprint_sha256": fingerprint,
+                "selection": selection,
+                "github_repository": os.getenv("GITHUB_REPOSITORY"),
+                "git_commit": os.getenv("GITHUB_SHA"),
+            },
+            "year": args.year,
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "canonical_agency": args.financial_agency,
             "source_agency_mapping": labels,
@@ -489,9 +524,14 @@ def ingest(args: argparse.Namespace) -> dict[str, Any]:
             encoding="utf-8",
         )
         release = create_release(stage_dir, releases_dir, release_id, report)
+        # The raw JSONL and audit directory is named with the exact same ID.
+        raw_dir.rename(raw_final)
         return {
+            "release_id": release_id,
+            "data_fingerprint_sha256": fingerprint,
+            "run_token": invocation_token,
             "release_directory": str(release),
-            "raw_directory": str(raw_dir),
+            "raw_directory": str(raw_final),
             "common_periods": common_periods,
             "counts": {name: value["count"] for name, value in source_audit.items()},
             "status": "frozen_candidate_awaiting_human_reconciliation",
@@ -505,7 +545,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build frozen NY State MTA snapshots")
     parser.add_argument("command", choices=("discover", "freeze"))
     parser.add_argument("--year", type=int, default=2024)
-    parser.add_argument("--release-id", default=None)
+    parser.add_argument(
+        "--release-prefix", default=None,
+        help="Human-readable label; full run-unique release ID is generated"
+    )
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--financial-agency", default="SIR")
     parser.add_argument("--ridership-agency", default="SIR")
@@ -519,6 +562,8 @@ def main() -> None:
     if args.command == "discover":
         result = discover(args.year)
     else:
+        if not args.release_prefix:
+            parser.error("freeze requires --release-prefix (static --release-id forbidden)")
         result = ingest(args)
     print(json.dumps(result, indent=2, sort_keys=True))
 
