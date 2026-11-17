@@ -166,10 +166,18 @@ def _read_raw(path: Path) -> list[dict[str, Any]]:
 
 def _type_label(label: str) -> str | None:
     normalized = label.strip().casefold()
-    if normalized in {"revenue", "revenues", "operating revenue", "operating revenues"}:
+    if normalized in {
+        "revenue", "revenues", "operating revenue", "operating revenues",
+        "total revenue",
+    }:
         return "revenue"
-    if normalized in {"expense", "expenses", "operating expense", "operating expenses"}:
+    if normalized in {
+        "expense", "expenses", "operating expense", "operating expenses",
+        "total expenses before non-cash liability adjs.",
+        "debt service expenses",
+    }:
         return "expense"
+    # Non-Cash Liabilities is not treated as ordinary operating expense.
     return None  # Explicitly report unrecognized types in the audit.
 
 
