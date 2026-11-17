@@ -39,10 +39,10 @@ jobs:
           import json
           import os
           from pathlib import Path
-          from agentic_fpa.snapshot import verify_release
+          from agentic_fpa.snapshot import verify_candidate_release
           result = json.loads(Path("/tmp/mta_freeze.json").read_text(encoding="utf-8"))
           release_id = result["release_id"]
-          manifest = verify_release(Path(result["release_directory"]))
+          manifest = verify_candidate_release(Path(result["release_directory"]))
           assert manifest["release_id"] == release_id
           assert manifest["provenance"]["release_identity"]["data_fingerprint_sha256"] == result["data_fingerprint_sha256"]
           print("FROZEN_RELEASE_VERIFIED", release_id)

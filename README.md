@@ -122,7 +122,7 @@ Raw JSONL source rows and frozen CSV bytes live in ignored `data/raw/` and `data
 Verify and investigate exclusively against the frozen data:
 
 ```powershell
-agentic-fpa --release data/releases/<generated-release-id> --agency SIR --period 2024-01 --dry-run
+agentic-fpa --release data/releases/<generated-release-id> --release-lock locks/<generated-release-id>.json --agency SIR --period 2024-01 --dry-run
 ```
 
 Remove `--dry-run` only after supplying a local Gemini API key. Source datasets cannot change beneath the agent: if any curated input is modified, release verification fails. The initial freeze is **automated/technical validation only**; independent MTA financial-statement reconciliation and human signoff remain required before calling it approved.
@@ -130,3 +130,20 @@ Remove `--dry-run` only after supplying a local Gemini API key. Source datasets 
 SIR is selected because it appears in all three official datasets. LIRR does not appear in the overtime source's 2024 agency distribution. The ridership source has no budgeted ridership, so our tool explicitly computes **prior-year same-month** comparisons, not fictitious ridership budget variances.
 
 The acquisition workflow runs **only on manual dispatch**. It uses the GitHub Actions run ID, retry attempt, and data fingerprint to generate a unique release ID, and reserves the ID in an annotated Git tag registry. Workflow artifacts remain temporary diagnostics, not permanent release storage.
+
+### Required independent manifest pin
+
+Frozen releases now require both the dataset directory and a **trusted release
+lock kept outside that directory**, such as a reviewed `locks/*.json` file
+from your source-controlled checkout. This detects archive tampering even if
+someone also edits the manifest to recalculate the CSV hashes.
+
+```powershell
+agentic-fpa --release data/releases/mta-sir-2024-candidate-v1 --release-lock locks/mta-sir-2024-candidate-v1.json --agency SIR --period 2024-01 --dry-run
+```
+
+The CLI refuses unpinned `--release` runs. Ingestion itself still performs
+candidate consistency checks and emits a new candidate for independent
+review. A candidate only becomes independently pinned after an operator
+reviews its recorded manifest checksum and commits a trust lock. See the
+[manifest authentication policy](docs/SNAPSHOT_POLICY.md#independent-manifest-authentication-trusted-release-locks).

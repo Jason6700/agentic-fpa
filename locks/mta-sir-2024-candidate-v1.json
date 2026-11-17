@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "release_id": "mta-sir-2024-candidate-v1",
+  "manifest_sha256": "c281d7f6668c7a80a2828cd41d3b0fb47cefc71301d84a3846ace5fbcdf27034",
+  "github_tag_object_sha": null,
+  "source": "Source snapshot documented in data/samples/mta-sir-2024-01/SOURCE.md; historical candidate",
+  "accounting_review_status": "pending"
+}

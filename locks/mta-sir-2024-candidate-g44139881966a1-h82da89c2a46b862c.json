@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "release_id": "mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c",
+  "manifest_sha256": "917e5993c3a7983e9af69aca6a34a473e697d5f453cfc07efd12155be164f932",
+  "github_tag_object_sha": "b085620c50eaab596d6af8ceb6eefafbc4caf01e",
+  "source": "Independently inspected GitHub annotated tag / GitHub Actions run 44139881966 attempt 1",
+  "accounting_review_status": "pending"
+}

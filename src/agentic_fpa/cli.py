@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from agentic_fpa.finance import FinanceStore
 from agentic_fpa.snapshot import load_release, verify_release
+from agentic_fpa.release_trust import read_trusted_release_lock
 
 
 def main() -> None:
@@ -24,6 +25,10 @@ def main() -> None:
         "--data-dir", type=Path, default=None,
         help="UNLOCKED demo or development CSV directory (defaults to data/demo)"
     )
+    parser.add_argument(
+        "--release-lock", type=Path,
+        help="Independently stored, reviewed trust pin JSON; REQUIRED with --release"
+    )
     parser.add_argument("--agency", default="DEMO_TRANSIT")
     parser.add_argument("--period", default="2024-01", help="YYYY-MM")
     parser.add_argument("--question", default="", help="Custom investigation question")
@@ -33,15 +38,28 @@ def main() -> None:
     )
     args = parser.parse_args()
     if args.release is not None:
-        manifest = verify_release(args.release)
-        store = load_release(args.release)
+        if args.release_lock is None:
+            parser.error("--release requires --release-lock from trusted source-controlled history")
+        trusted = read_trusted_release_lock(
+            args.release_lock, release_directory=args.release
+        )
+        manifest = verify_release(
+            args.release, trusted_manifest_sha256=trusted.manifest_sha256
+        )
+        store = load_release(
+            args.release, trusted_manifest_sha256=trusted.manifest_sha256
+        )
         data_identity = {
+            "trust_check": "external_manifest_sha256_pin_verified",
+            "trusted_manifest_sha256": trusted.manifest_sha256,
             "mode": "locked_release",
             "release_id": manifest["release_id"],
             "manifest_status": manifest["status"],
             "file_sha256": {k: v["sha256"] for k, v in manifest["files"].items()},
         }
     else:
+        if args.release_lock is not None:
+            parser.error("--release-lock requires --release")
         store = FinanceStore.from_directory(args.data_dir or Path("data/demo"))
         data_identity = {
             "mode": "unlocked_demo_or_development",

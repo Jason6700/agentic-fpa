@@ -29,3 +29,50 @@ python scripts/ingest_mta.py freeze --year 2024 --plan-year 2024 --release-prefi
 The script prints the full `release_id`. In GitHub Actions it has the form `mta-sir-2024-candidate-g<RUN_ID>a<ATTEMPT>-h<DATA_HASH_PREFIX>`. A rerun increments `ATTEMPT`, so even unchanged source bytes cannot reuse the identifier. Local execution uses a UUID-based token instead of the GitHub run ID.
 
 Existing historical release `mta-sir-2024-candidate-v1` is preserved and remains readable, but future automated releases use generated IDs. The Git tag is a **name reservation/record**; it does not archive data bytes or provide independent manifest integrity guarantees. Private source and curated archives must still be preserved separately.
+
+## Independent manifest authentication (trusted release locks)
+
+A CSV file and `manifest.json` can be altered together while still passing
+**internal** checksum checks. To prevent the agent from trusting those
+self-reported hashes, normal frozen-release loading now requires a
+**separately versioned SHA-256 pin**:
+
+- `verify_candidate_release(path)` checks internal shape, counts, and CSV hashes
+  for ingestion candidates. Its result is NOT proof against tampering with
+  both manifest and CSVs.
+- `verify_release(path, trusted_manifest_sha256=...)` compares the actual
+  manifest bytes to a 64-character SHA-256 value obtained from independently
+  trusted, reviewed source history. It rejects a changed manifest **before**
+  accepting the CSV hashes inside it.
+- `load_release` requires the same independent pin; missing pins are rejected.
+- The `agentic-fpa --release` CLI requires `--release-lock`. This lock must
+  be a separate file outside the release directory. Its release ID must match
+  the requested directory, and its manifest SHA-256 must match exactly.
+- The initial independently recorded hashes reside in `locks/*.json` in
+  **Git**, separate from the dataset archive. The two integration-run pins
+  were cross-checked against their annotated Git tag objects, and the
+  legacy version is pinned from the preserved source documentation.
+
+Example:
+
+```powershell
+agentic-fpa --release data/releases/mta-sir-2024-candidate-v1 --release-lock locks/mta-sir-2024-candidate-v1.json --agency SIR --period 2024-01 --dry-run
+```
+
+For **new** candidate releases, check `manifest_sha256` in the independently
+retrieved annotated Git tag and review the frozen candidate; then commit a
+new lock to a trusted Git commit. Never auto-load a pin from the downloaded
+dataset's own `manifest.json`, and never generate and accept an automatic
+lock in the same untrusted code path. Record the SHA of the reviewed Git
+commit in the research evidence ledger.
+
+**Threat boundary and limitation:** This prevents tampering confined to the
+dataset archive, even if the attacker rewrites the manifest and all its
+self-reported hashes. It does **not** prevent an attacker with permission to
+rewrite the trusted Git registry, nor does it prove the original publisher
+was uncompromised. The private repository's GitHub ruleset API currently
+reports that rulesets require a plan upgrade or public visibility, so protected
+branch/tag controls could not be enabled through this connection.
+For protection against a compromised Git registry, use independently
+controlled cryptographic signing keys or separately immutable trust storage.
+The locks are **candidate data integrity pins**, not accounting approvals.

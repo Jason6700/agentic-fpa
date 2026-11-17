@@ -16,7 +16,7 @@ from agentic_fpa.release_identity import (
     unique_release_id,
     validate_prefix,
 )
-from agentic_fpa.snapshot import verify_release
+from agentic_fpa.snapshot import verify_candidate_release
 
 
 def _hashes(suffix: str) -> dict[str, str]:
@@ -143,8 +143,8 @@ def test_two_ephemeral_workflow_runs_produce_separate_frozen_releases(tmp_path, 
     second = module.ingest(args)
     assert first["release_id"] != second["release_id"]
     assert first["data_fingerprint_sha256"] == second["data_fingerprint_sha256"]
-    assert verify_release(Path(first["release_directory"]))["release_id"] == first["release_id"]
-    assert verify_release(Path(second["release_directory"]))["release_id"] == second["release_id"]
+    assert verify_candidate_release(Path(first["release_directory"]))["release_id"] == first["release_id"]
+    assert verify_candidate_release(Path(second["release_directory"]))["release_id"] == second["release_id"]
     assert (tmp_path / "raw" / first["release_id"] / "financial.jsonl").is_file()
     assert (tmp_path / "raw" / second["release_id"] / "financial.jsonl").is_file()
 

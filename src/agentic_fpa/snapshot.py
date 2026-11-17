@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import hmac
 import json
 import re
 import shutil
@@ -92,15 +93,15 @@ def create_release(
         if target.exists():
             raise FileExistsError(f"Release already exists: {target}")
         temporary.rename(target)
-        verify_release(target)
+        verify_candidate_release(target)
     finally:
         if temporary.exists():
             shutil.rmtree(temporary)
     return target
 
 
-def verify_release(directory: str | Path) -> dict[str, Any]:
-    """Fail closed if files, row counts, names, schema or release metadata changed."""
+def verify_candidate_release(directory: str | Path) -> dict[str, Any]:
+    """Validate internal consistency only; NOT independent archive authentication."""
     release = Path(directory)
     _validate_release_id(release.name)
     manifest_path = release / "manifest.json"
@@ -132,7 +133,32 @@ def verify_release(directory: str | Path) -> dict[str, Any]:
     return manifest
 
 
-def load_release(directory: str | Path) -> FinanceStore:
-    """The agent loads only existing frozen files; there is no network fallback."""
-    verify_release(directory)
+def verify_release(
+    directory: str | Path, *, trusted_manifest_sha256: str
+) -> dict[str, Any]:
+    """Authenticate a frozen release using a separately controlled SHA-256 pin.
+
+    The expected digest MUST originate outside the release directory, such as
+    an independently versioned trusted lock committed to reviewed Git history.
+    The contents of manifest.json must never supply their own trust anchor.
+    """
+    if not isinstance(trusted_manifest_sha256, str) or not re.fullmatch(
+        r"[0-9a-f]{64}", trusted_manifest_sha256
+    ):
+        raise DataValidationError("An independent 64-character SHA-256 manifest pin is required")
+    manifest_path = Path(directory) / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise DataValidationError("Missing or unsafe manifest.json")
+    digest = sha256_file(manifest_path)
+    if not hmac.compare_digest(digest, trusted_manifest_sha256):
+        raise DataValidationError(
+            "Trusted manifest SHA-256 mismatch: release manifest differs from the "
+            "independently pinned, reviewed version"
+        )
+    return verify_candidate_release(directory)
+
+
+def load_release(directory: str | Path, *, trusted_manifest_sha256: str) -> FinanceStore:
+    """Never load a frozen dataset unless its independently pinned manifest matches."""
+    verify_release(directory, trusted_manifest_sha256=trusted_manifest_sha256)
     return FinanceStore.from_directory(directory)
