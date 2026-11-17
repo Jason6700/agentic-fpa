@@ -82,3 +82,17 @@ modify an existing frozen release.
 The results are **source-to-curated verification only**, not evidence of
 agreement to separately published MTA financial statements. Published-statement
 tie-out and human review remain distinct requirements.
+
+## Independently published year-end comparison
+
+Use `scripts/reconcile_frozen_mta.py --published-controls
+data/external_controls/sir_2024_year_end_nonreimb.json` to compare matching
+year-end report financial categories with the original frozen API records.
+The MTA annual published report uses millions USD to three decimals. Compare
+each scenario to the **same** published scenario after rounding to this scale.
+
+This is a separate audit layer. A mismatch indicates a difference between
+published data sources or vintages, **not** an expectation that Actual equals
+Budget. The 2024 SIR year-end comparison identifies three API Actual
+differences (Farebox Revenue, Claims, Other Business Expenses) requiring
+review. See [year-end reconciliation findings](FINANCIAL_RECONCILIATION_SIR_2024.md).
