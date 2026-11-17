@@ -1,0 +1,6 @@
+period,agency,category,account_type,budget,actual,source_ref
+2024-01,SIR,expense | Labor Expenses | Overtime,expense,401756.93,568679.28,socrata:yg77-3tkj:2024-01:8b23ea8da13a9822be813975
+2024-01,SIR,expense | Labor Expenses | Payroll,expense,2802292.24,2532615.15,socrata:yg77-3tkj:2024-01:2b948a8a87c5a998df87ab56
+2024-01,SIR,expense | Non-Labor Expenses | Materials and Supplies,expense,98812.99,345560.73,socrata:yg77-3tkj:2024-01:e35cda22e69de68fecb8fd95
+2024-01,SIR,revenue | unclassified | Farebox Revenue,revenue,389934.48,303590.53,socrata:yg77-3tkj:2024-01:3e1954ed61b85fb535fe52e0
+2024-01,SIR,revenue | unclassified | Other Revenue,revenue,188586.54,184987.99,socrata:yg77-3tkj:2024-01:fc0e80ae23a101a2cbbd6653
