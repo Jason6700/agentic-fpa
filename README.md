@@ -112,19 +112,21 @@ python scripts/ingest_mta.py discover --year 2024
 Create a candidate SIR release from real, official source data (only when deliberately requested):
 
 ```powershell
-python scripts/ingest_mta.py freeze --year 2024 --plan-year 2024 --release-id mta-sir-2024-candidate-v1 --financial-agency SIR --ridership-agency SIR --overtime-agency SIR
+python scripts/ingest_mta.py freeze --year 2024 --plan-year 2024 --release-prefix mta-sir-2024-candidate --financial-agency SIR --ridership-agency SIR --overtime-agency SIR
 ```
+
+The freeze command prints the new, generated `release_id`; use that exact value in subsequent commands. Historical `mta-sir-2024-candidate-v1` remains unchanged. Different runs and retries cannot silently reuse its release identity. See [snapshot policy](docs/SNAPSHOT_POLICY.md).
 
 Raw JSONL source rows and frozen CSV bytes live in ignored `data/raw/` and `data/releases/` directories, respectively. Archive both outside the repository for durability. Use a unique release ID to ingest newer MTA records; **never overwrite an existing version**.
 
 Verify and investigate exclusively against the frozen data:
 
 ```powershell
-agentic-fpa --release data/releases/mta-sir-2024-candidate-v1 --agency SIR --period 2024-01 --dry-run
+agentic-fpa --release data/releases/<generated-release-id> --agency SIR --period 2024-01 --dry-run
 ```
 
 Remove `--dry-run` only after supplying a local Gemini API key. Source datasets cannot change beneath the agent: if any curated input is modified, release verification fails. The initial freeze is **automated/technical validation only**; independent MTA financial-statement reconciliation and human signoff remain required before calling it approved.
 
 SIR is selected because it appears in all three official datasets. LIRR does not appear in the overtime source's 2024 agency distribution. The ridership source has no budgeted ridership, so our tool explicitly computes **prior-year same-month** comparisons, not fictitious ridership budget variances.
 
-A GitHub Actions acquisition workflow can run the same process, but its artifacts are short-lived diagnostics, not permanent release storage.
+The acquisition workflow runs **only on manual dispatch**. It uses the GitHub Actions run ID, retry attempt, and data fingerprint to generate a unique release ID, and reserves the ID in an annotated Git tag registry. Workflow artifacts remain temporary diagnostics, not permanent release storage.
