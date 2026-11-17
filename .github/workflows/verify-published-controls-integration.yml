@@ -1,8 +1,6 @@
 name: Verify published 2024 SIR report controls (integration only)
 on:
-  push:
-    branches:
-      - integration/published-controls-20261117
+  workflow_dispatch:
 
 jobs:
   historical-source-and-published:
