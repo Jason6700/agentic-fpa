@@ -323,21 +323,38 @@ def overtime_transform(
         if period.startswith(f"{year}-"):
             by_period[period].append(row)
     output = []
+    missing_zero_fields: Counter[str] = Counter()
+    tolerated_rounding_rows = 0
+    max_rounding_error = Decimal(0)
+    tolerance = Decimal("0.000001")  # Hours, not financial dollars.
     for period, entries in sorted(by_period.items()):
         scheduled = Decimal(0)
         unscheduled = Decimal(0)
-        total = Decimal(0)
         for entry in entries:
-            a = _decimal(entry["scheduled_overtime"])
-            b = _decimal(entry["unscheduled_overtime"])
-            c = _decimal(entry["total_overtime"])
-            if min(a, b, c) < 0 or a + b != c:
-                raise ValueError(f"Invalid overtime hours in {agency} {period}")
+            # Socrata omits null/zero valued overtime fields. Preserve the
+            # omission counts in audit and verify the remaining total agrees.
+            values = {}
+            for key in ("scheduled_overtime", "unscheduled_overtime", "total_overtime"):
+                raw = entry.get(key)
+                if raw in (None, ""):
+                    missing_zero_fields[key] += 1
+                    values[key] = Decimal(0)
+                else:
+                    values[key] = _decimal(raw)
+            a = values["scheduled_overtime"]
+            b = values["unscheduled_overtime"]
+            c = values["total_overtime"]
+            error = abs((a + b) - c)
+            if min(a, b, c) < 0 or error > tolerance:
+                raise ValueError(f"Invalid overtime hours in {agency} {period}: error {error}")
+            if error > 0:
+                tolerated_rounding_rows += 1
+                max_rounding_error = max(max_rounding_error, error)
             scheduled += a
             unscheduled += b
-            total += c
-        if scheduled + unscheduled != total:
-            raise ValueError(f"Overtime month {period} does not reconcile")
+        # Publish a normalized, exactly reconciling total; the source's raw
+        # total values and any tiny floating-point errors remain in JSONL.
+        total = scheduled + unscheduled
         output.append({
             "period": period, "agency": agency,
             "scheduled_hours": format(scheduled, "f"),
@@ -350,7 +367,14 @@ def overtime_transform(
         })
     if not output:
         raise ValueError(f"No overtime records for {agency!r}, {year}")
-    return output, {"months_with_overtime": len(output), "contributing_rows": len(rows)}
+    return output, {
+        "months_with_overtime": len(output),
+        "contributing_rows": len(rows),
+        "source_missing_fields_treated_as_zero": dict(missing_zero_fields),
+        "rounding_tolerance_hours": format(tolerance, "f"),
+        "rows_with_tolerated_source_rounding": tolerated_rounding_rows,
+        "max_source_rounding_error_hours": format(max_rounding_error, "f"),
+    }
 
 
 def _write_csv(path: Path, columns: tuple[str, ...], records: list[dict[str, str]]) -> None:
