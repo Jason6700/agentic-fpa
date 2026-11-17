@@ -1,4 +1,4 @@
-"""Command-line entry point for deterministic checks and Gemini-driven investigations."""
+"""CLI: explicit immutable releases for real data, synthetic mode only for demo."""
 
 from __future__ import annotations
 
@@ -9,28 +9,48 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from agentic_fpa.finance import FinanceStore
+from agentic_fpa.snapshot import load_release, verify_release
 
 
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(description="Agentic FP&A assistant")
-    parser.add_argument(
-        "--data-dir", type=Path, default=Path("data/demo"),
-        help="Directory containing financial.csv, ridership.csv, overtime.csv"
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--release", type=Path,
+        help="Explicit frozen MTA release directory; enforces manifest hashes"
+    )
+    source.add_argument(
+        "--data-dir", type=Path, default=None,
+        help="UNLOCKED demo or development CSV directory (defaults to data/demo)"
     )
     parser.add_argument("--agency", default="DEMO_TRANSIT")
     parser.add_argument("--period", default="2024-01", help="YYYY-MM")
     parser.add_argument("--question", default="", help="Custom investigation question")
     parser.add_argument(
         "--dry-run", action="store_true",
-        help="Run deterministic tools only; no Gemini API key or network required"
+        help="Run deterministic tools only; no API key or network"
     )
     args = parser.parse_args()
-    store = FinanceStore.from_directory(args.data_dir)
+    if args.release is not None:
+        manifest = verify_release(args.release)
+        store = load_release(args.release)
+        data_identity = {
+            "mode": "locked_release",
+            "release_id": manifest["release_id"],
+            "manifest_status": manifest["status"],
+            "file_sha256": {k: v["sha256"] for k, v in manifest["files"].items()},
+        }
+    else:
+        store = FinanceStore.from_directory(args.data_dir or Path("data/demo"))
+        data_identity = {
+            "mode": "unlocked_demo_or_development",
+            "warning": "Do not use unlocked data for reproducible experimental claims",
+        }
 
     if args.dry_run:
         result = {
-            "kind": "deterministic_demo_only_no_llm",
+            "data_identity": data_identity,
             "material_variances": store.material_variances(args.agency, args.period),
             "ridership": store.ridership_metrics(args.agency, args.period),
             "overtime_hours": store.overtime_metrics(args.agency, args.period),
@@ -41,11 +61,11 @@ def main() -> None:
     from agentic_fpa.agent import run_investigation
 
     question = args.question or (
-        f"Investigate material budget-to-actual variances for {args.agency} in "
-        f"{args.period}. Use the financial and operational tools, cite source_ref "
-        "for each material finding, distinguish facts from hypotheses, and write "
-        "draft management commentary requiring human review."
+        f"Investigate material budget-to-actual variances for {args.agency} "
+        f"in {args.period}. Use analytical tools, cite source_ref, distinguish "
+        "facts from hypotheses, and prepare draft management commentary for review."
     )
+    print(json.dumps({"data_identity": data_identity}, indent=2))
     print(run_investigation(store, question))
 
 

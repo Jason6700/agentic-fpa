@@ -1,0 +1,55 @@
+name: MTA snapshot acquisition (manual or ingestion-code changes)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/ingest_mta.py"
+      - ".github/workflows/mta-snapshot.yml"
+
+jobs:
+  discover-and-freeze-candidate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Inspect provider agency and schema coverage
+        run: |
+          python scripts/ingest_mta.py discover --year 2024 > /tmp/mta_discovery.json
+          python - <<'PY'
+          import json
+          r=json.load(open("/tmp/mta_discovery.json"))
+          for name, item in r.items():
+              print(name, "agencies:", [(v.get("agency"),v.get("n")) for v in item["agencies"]])
+          PY
+      - name: Freeze one initial SIR 2024 candidate release
+        run: |
+          python scripts/ingest_mta.py freeze \
+            --year 2024 --plan-year 2024 --release-id mta-sir-2024-candidate-v1 \
+            --financial-agency SIR --ridership-agency SIR --overtime-agency SIR \
+            --data-root /tmp/agentic-fpa-source
+          python - <<'PY'
+          from agentic_fpa.snapshot import verify_release
+          p="/tmp/agentic-fpa-source/releases/mta-sir-2024-candidate-v1"
+          manifest=verify_release(p)
+          print("FROZEN_RELEASE_VERIFIED", manifest["release_id"])
+          print("FILE_COUNTS", {k:v["rows"] for k,v in manifest["files"].items()})
+          PY
+      - name: Upload candidate source and release for human review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mta-sir-2024-candidate-or-diagnostic
+          path: |
+            /tmp/mta_discovery.json
+            /tmp/agentic-fpa-source/raw/
+            /tmp/agentic-fpa-source/releases/
+          retention-days: 7
+          if-no-files-found: warn

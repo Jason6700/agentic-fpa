@@ -1,46 +1,49 @@
-# Data contract: curated inputs versus raw MTA data
+# Versioned curated CSV contract
 
-All three required CSVs live in the directory selected with `--data-dir`. Columns are case-sensitive and should be normalized **before** loading.
+Source: official NY State Socrata MTA endpoints. A **frozen release** is a directory with exactly three curated CSVs plus a hash manifest.
 
-## `financial.csv`
+## Financial: financial.csv
 
+Columns:
 `period,agency,category,account_type,budget,actual,source_ref`
 
-- `period`: calendar `YYYY-MM`.
-- `agency`: canonical operating agency identifier.
-- `category`: stable financial category name.
-- `account_type`: exactly `revenue` or `expense` (case-insensitive).
-- `budget` and `actual`: USD, signed decimal strings, same accounting basis and period. No commas or currency symbol.
-- `source_ref`: row-level verifiable provenance (published dataset URL, identifier, downloaded snapshot version or document/row reference).
-- Unique key: (`period`, `agency`, `category`).
+- Monthly period (YYYY-MM); agency is the canonical selected agency; category distinguishes expense and revenue general ledger lines; amounts in USD.
+- `budget` must derive from the explicitly pinned scenario (**Adopted Budget**) and pinned `financial_plan_year`; actuals from the **Actual** scenario.
+- Only mutually reconciled, eligible scenario/category lines may enter this file. Unmatched categories must be reported as exceptions, not silently treated as zero.
+- Account type must distinguish revenues from expenses. The MTA's `type` classifications require explicit mapping and confirmation before a candidate release is accepted.
+- The initial source pipeline targets NREIMB (non-reimbursable) accrual financials, not a blended mix of NREIMB + REIMB.
 
-## `ridership.csv`
+## Ridership: ridership.csv
 
-`period,agency,budget_trips,actual_trips,source_ref`
+Columns:
+`period,agency,comparison_trips,actual_trips,comparison_basis,source_ref`
 
-Nonnegative trip counts, unique on (`period`, `agency`). **Do not invent budget trips** when MTA provides only actual trips: leave the dataset out for that agency/month or extend this contract explicitly to support a clearly labeled comparison basis. The current tool expects both.
+- `comparison_basis` is **prior_year_same_month** (and nothing else), using actual recorded trips from the same MTA mode/agency 12 months before.
+- The official source has only month, agency, ridership. **It does not have budgeted ridership.** This is a growth comparison, not a budget variance.
 
-## `overtime.csv`
+## Overtime: overtime.csv
 
+Columns:
 `period,agency,scheduled_hours,unscheduled_hours,total_hours,source_ref`
 
-Nonnegative hours; `scheduled_hours + unscheduled_hours == total_hours` is enforced. The `total_hours` column contains **hours**, never dollar amounts or financial variance values. Unique on (`period`, `agency`).
+- Source fields are scheduled_overtime, unscheduled_overtime, total_overtime, aggregated by matching agency and period.
+- Each raw row and each monthly total must reconcile scheduled + unscheduled = total.
+- These are **hours**, never payroll dollars.
 
-## MTA data engineering work still required
+## Raw API sources
 
-The actual sources identified by the research plan are:
+- Statement: https://data.ny.gov/resource/yg77-3tkj.json
+- Ridership: https://data.ny.gov/resource/xfre-bxip.json
+- Overtime: https://data.ny.gov/resource/jkya-6vhd.json
 
-1. MTA Statement of Operations (monthly accrual actual and budget amounts from 2019 onward).
-2. MTA Monthly Ridership/Traffic (historical operating volume).
-3. MTA Overtime (regular/scheduled/unscheduled labor activity). The MVP currently models only scheduled and unscheduled overtime, not regular hours.
+An ingestion command saves JSONL source rows under an ignored directory and a metadata/row-count audit report. Raw data is not committed to Git. Agency mappings must be verified against source strings; they must **never** assume LIRR is present in the overtime source.
 
-The raw dataset exports are **not yet ingested**. They must be independently acquired and validated. An ingestion adapter should:
+## Locked releases
 
-- Establish which MTA agency and period keys are truly comparable across each source.
-- Determine whether amounts are monthly or year-to-date, whether budget figures are adopted or revised, and whether financial/operational bases are consistent.
-- Confirm units, signs, category mappings, cutoffs and published revision dates.
-- Exclude unsupported fields rather than supplying guessed data; retain provenance per transformed row.
-- Generate a reconciliation report to the authoritative source before writing the three curated CSVs.
-- Use an explicit mapping version and a pinned source snapshot for reproducibility.
+Use `python scripts/ingest_mta.py ...` to build a candidate release with source-provenance metadata. The release directory includes `manifest.json` with checksums and counts.
 
-**Do not pass synthetic `DEMO_TRANSIT` data off as observed MTA results.** This repository's `data/demo/` contents intentionally use `synthetic:` provenance identifiers.
+`agentic-fpa --release data/releases/<id> --agency <agency> --period YYYY-MM --dry-run`
+
+The agent verifies the release manifest **before each invocation** and will not retrieve any live API records at runtime. To adopt updated data, create a new ID, compare results, reconcile to the MTA's official reports, and explicitly switch to the new release. A release directory is immutable by policy and protected by hashes; for durable preservation, archive its complete bytes in private versioned object storage or as an encrypted archival bundle, not only an expiring CI artifact.
+
+A passing automated hash/shape check is **not** formal accounting reconciliation or human approval. Snapshot manifests are marked `automated_checks_passed_human_reconciliation_pending` until independent financial review.

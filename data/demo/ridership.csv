@@ -1,3 +1,3 @@
-period,agency,budget_trips,actual_trips,source_ref
-2024-01,DEMO_TRANSIT,500000,510000,synthetic:ridership:2024-01
-2024-02,DEMO_TRANSIT,490000,508000,synthetic:ridership:2024-02
+period,agency,comparison_trips,actual_trips,comparison_basis,source_ref
+2024-01,DEMO_TRANSIT,500000,510000,prior_year_same_month,synthetic:ridership:2024-01
+2024-02,DEMO_TRANSIT,490000,508000,prior_year_same_month,synthetic:ridership:2024-02

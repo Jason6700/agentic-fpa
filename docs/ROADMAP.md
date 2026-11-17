@@ -1,31 +1,22 @@
-# Research schedule and professional portfolio roadmap
+# Brown research and portfolio roadmap
 
-## Original Brown DSIO 2030 plan
+Original timeline: October 3 – December 8, 2026. Dec 8 is the course submission deadline. The following reflects **repository implementation**, not completion of the academic assessment.
 
-- October 3, 2026: project begins.
-- October 18: data acquisition, profiling and MVP scope milestone.
-- November 1: financial analytical layer validation target.
-- November 17: initial agent development milestone.
-- November 30: evaluation and governance milestone.
-- December 7: written project and QA target.
-- **December 8, 2026: course submission deadline.**
+- [x] Python project, LangChain tool orchestration scaffold, Gemini configuration
+- [x] Validated financial engine and synthetic unit fixtures
+- [x] Three official MTA API source definitions and paginated retrieval code
+- [x] Source-aware financial/adopted-budget transformations with exceptions report
+- [x] Corrected ridership prior-year comparison contract
+- [x] Overtime hour reconciliation and agency mapping validation
+- [x] Release hash manifests and immutable release selection
+- [x] Source discovery and candidate ingestion GitHub Actions workflow
+- [ ] Inspect the actual API download and confirm agency / financial scenario mappings
+- [ ] Obtain and archive the first verified real MTA release with raw records
+- [ ] Reconcile selected agency GL amounts to official MTA primary reporting
+- [ ] Commit a small, attributable, fixed REAL MTA sample after verifying it
+- [ ] Run Gemini with real locked data and document tool traces
+- [ ] Evaluate 20+ independently validated cases, including repeated runs
+- [ ] Human approval workflow and persistent audit trail
+- [ ] Final project documentation and portfolio-ready demonstration
 
-These are **planned milestones**, not assertions that their work was completed.
-
-## Implementation tracking (as of repository bootstrap)
-
-- [x] Repository structure and Python packaging
-- [x] Synthetic CSV contracts and basic deterministic calculations
-- [x] LangChain tool definitions and Gemini agent wiring
-- [x] Initial unit tests and CI workflow definition
-- [ ] Real MTA source dataset acquisition, validation and provenance mapping
-- [ ] Verified analytical calculations against MTA primary reports
-- [ ] First live Gemini API tool-calling run and its trace
-- [ ] 20+ historically grounded evaluation cases and measured results
-- [ ] Human review/approval interface and durable audit records
-- [ ] Course write-up and reproducible demonstration
-- [ ] Public portfolio release after security/license review
-
-## Longer-term portfolio
-
-Present the working code, independent financial reference calculations, model/tool execution traces, governance evaluation and measured analyst-efficiency comparison. Polish the developer experience after the core agent is verified. Do not publish credentials, internal employer financial information, or unsupported performance claims.
+The initially implemented automation **never refreshes a live agent**. It only runs a separate acquisition/diagnostic job when intentionally dispatched or when ingestion code changes are pushed. The frozen release is read from its explicit version path.

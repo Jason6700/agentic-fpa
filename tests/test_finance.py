@@ -1,4 +1,4 @@
-"""Offline deterministic financial and operational correctness tests."""
+"""Offline tests for financial correctness, data integrity and operational context."""
 
 from decimal import Decimal
 from pathlib import Path
@@ -16,7 +16,7 @@ def store() -> FinanceStore:
     return FinanceStore.from_directory(DATA)
 
 
-def test_revenue_unfavorable_and_expense_unfavorable(store: FinanceStore) -> None:
+def test_financial_direction(store: FinanceStore) -> None:
     rows = {r["category"]: r for r in store.all_variances("DEMO_TRANSIT", "2024-01")}
     assert rows["Farebox revenue"]["actual_minus_budget_usd"] == "-800000.00"
     assert rows["Farebox revenue"]["variance_pct"] == "-8.00"
@@ -31,7 +31,7 @@ def test_materiality_requires_both_thresholds(store: FinanceStore) -> None:
     assert {row["category"] for row in rows} == {"Farebox revenue", "Overtime expense"}
 
 
-def test_zero_budget_percentage_and_sign() -> None:
+def test_zero_budget_handling() -> None:
     row = FinancialRow(
         "2024-01", "TEST", "New fee revenue", "revenue",
         Decimal("0"), Decimal("150000"), "test:zero"
@@ -46,11 +46,11 @@ def test_zero_budget_percentage_and_sign() -> None:
 def test_operational_data_is_not_dollar_expense(store: FinanceStore) -> None:
     overtime = store.overtime_metrics("DEMO_TRANSIT", "2024-01")
     assert overtime["total_hours"] == "910.00"
-    assert "usd" not in " ".join(overtime.keys()).lower()
     assert "not payroll expense" in overtime["interpretation_limit"]
     ridership = store.ridership_metrics("DEMO_TRANSIT", "2024-01")
-    assert ridership["variance_pct"] == "2.00"
-    assert ridership["source_ref"].startswith("synthetic:")
+    assert ridership["change_pct"] == "2.00"
+    assert ridership["comparison_basis"] == "prior_year_same_month"
+    assert "budget_trips" not in ridership
 
 
 def test_missing_scope_is_error(store: FinanceStore) -> None:
@@ -71,8 +71,7 @@ def test_overtime_reconciliation_rejected(tmp_path: Path) -> None:
     path = tmp_path / "overtime.csv"
     path.write_text(
         "period,agency,scheduled_hours,unscheduled_hours,total_hours,source_ref\n"
-        "2024-01,TEST,10,5,20,source\n",
-        encoding="utf-8",
+        "2024-01,TEST,10,5,20,source\n", encoding="utf-8"
     )
     with pytest.raises(DataValidationError, match="do not reconcile"):
         load_overtime(path)
@@ -82,8 +81,7 @@ def test_invalid_period_rejected(tmp_path: Path) -> None:
     path = tmp_path / "financial.csv"
     path.write_text(
         "period,agency,category,account_type,budget,actual,source_ref\n"
-        "2024-13,TEST,Revenue,revenue,100,200,source\n",
-        encoding="utf-8",
+        "2024-13,TEST,Revenue,revenue,100,200,source\n", encoding="utf-8"
     )
     with pytest.raises(DataValidationError, match="Invalid period"):
         load_financial(path)

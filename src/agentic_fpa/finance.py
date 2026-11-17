@@ -1,4 +1,4 @@
-"""Deterministic FP&A calculations; no financial arithmetic is delegated to the LLM."""
+"""Deterministic FP&A calculations; the LLM cannot perform authoritative financial math."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _percent(numerator: Decimal, denominator: Decimal) -> str | None:
 
 
 class FinanceStore:
-    """In-memory read-only store, scoped by agency and period."""
+    """Read-only, agency-period-scoped deterministic finance data."""
 
     def __init__(
         self,
@@ -62,7 +62,7 @@ class FinanceStore:
         pairs = sorted({(row.agency, row.period) for row in self.financial})
         return {
             "agency_periods": [{"agency": agency, "period": period} for agency, period in pairs],
-            "data_basis": "CSV files; see data contract and each source_ref",
+            "data_basis": "CSV files; see each source_ref",
         }
 
     def _financial_rows(self, agency: str, period: str) -> list[FinancialRow]:
@@ -71,7 +71,9 @@ class FinanceStore:
             row for row in self.financial if row.agency == agency and row.period == valid_period
         ]
         if not matches:
-            raise DataValidationError(f"No financial lines for agency={agency!r}, period={period!r}")
+            raise DataValidationError(
+                f"No financial lines for agency={agency!r}, period={period!r}"
+            )
         return matches
 
     def all_variances(self, agency: str, period: str) -> list[dict[str, Any]]:
@@ -92,22 +94,20 @@ class FinanceStore:
             material = abs(signed_variance) >= self.min_abs_variance and (
                 pct is None or pct >= self.min_pct_variance
             )
-            output.append(
-                {
-                    "period": row.period,
-                    "agency": row.agency,
-                    "category": row.category,
-                    "account_type": row.account_type,
-                    "budget_usd": _format_decimal(row.budget),
-                    "actual_usd": _format_decimal(row.actual),
-                    "actual_minus_budget_usd": _format_decimal(signed_variance),
-                    "variance_pct": _percent(signed_variance, row.budget),
-                    "favorable_status": status,
-                    "material": material,
-                    "source_ref": row.source_ref,
-                    "note": "Percentage undefined when budget is zero" if row.budget == 0 else "",
-                }
-            )
+            output.append({
+                "period": row.period,
+                "agency": row.agency,
+                "category": row.category,
+                "account_type": row.account_type,
+                "budget_usd": _format_decimal(row.budget),
+                "actual_usd": _format_decimal(row.actual),
+                "actual_minus_budget_usd": _format_decimal(signed_variance),
+                "variance_pct": _percent(signed_variance, row.budget),
+                "favorable_status": status,
+                "material": material,
+                "source_ref": row.source_ref,
+                "note": "Percentage undefined when budget is zero" if row.budget == 0 else "",
+            })
         return sorted(
             output,
             key=lambda item: abs(Decimal(item["actual_minus_budget_usd"])),
@@ -141,16 +141,20 @@ class FinanceStore:
         )
         if match is None:
             raise DataValidationError(f"No ridership data for {agency!r} / {valid_period}")
-        delta = match.actual_trips - match.budget_trips
+        delta = match.actual_trips - match.comparison_trips
         return {
             "period": valid_period,
             "agency": agency,
-            "budget_trips": _format_decimal(match.budget_trips),
+            "comparison_basis": match.comparison_basis,
+            "comparison_trips": _format_decimal(match.comparison_trips),
             "actual_trips": _format_decimal(match.actual_trips),
-            "actual_minus_budget_trips": _format_decimal(delta),
-            "variance_pct": _percent(delta, match.budget_trips),
+            "actual_minus_comparison_trips": _format_decimal(delta),
+            "change_pct": _percent(delta, match.comparison_trips),
             "source_ref": match.source_ref,
-            "interpretation_limit": "Ridership association does not establish revenue causation.",
+            "interpretation_limit": (
+                "This is a prior-year same-month comparison, NOT a budget variance. "
+                "Ridership association does not establish revenue causation."
+            ),
         }
 
     def overtime_metrics(self, agency: str, period: str) -> dict[str, Any]:
