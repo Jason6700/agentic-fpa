@@ -1,8 +1,6 @@
 name: Verify research-only post-close assumption on frozen SIR data
 on:
-  push:
-    branches:
-      - integration/research-limitation-20261117
+  workflow_dispatch:
 jobs:
   verify-research-only-limitation:
     runs-on: ubuntu-latest
