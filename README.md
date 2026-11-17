@@ -4,7 +4,7 @@
 
 This repository is an engineering project and reproducible research artifact: the agent retrieves **validated budget-versus-actual variances**, investigates ridership and overtime indicators, and drafts evidence-linked management commentary **for human review**. The model does not calculate the authoritative financial figures or modify accounting records.
 
-> **Implementation status — foundation (v0.1.0).** The deterministic finance engine, CSV contracts, LangChain tools, Gemini agent entry point, synthetic test data, CI, and baseline automated tests are provided. **Real MTA ingestion, a completed 20-case agent evaluation, live Gemini execution, and a production-ready UI are not yet demonstrated.** This is not the earlier template-based evaluation website.
+> **Implementation status — foundation (v0.1.0).** The deterministic finance engine, CSV contracts, LangChain tools, Gemini agent entry point, synthetic test data, CI, and baseline automated tests are provided. **The ingestion pipeline and release hash lock are implemented. Historical MTA source mapping and financial reconciliation are being verified; the 20-case agent evaluation, live Gemini execution, and production UI are not yet demonstrated.** This is not the earlier template-based evaluation website.
 
 ## Architecture
 
@@ -80,12 +80,13 @@ Use `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, and `LANGSMITH_PROJECT` only 
 
 This originated as a Brown University DSIO 2030 research project studying whether an FP&A agent can improve the efficiency of monthly variance analysis **without sacrificing financial accuracy or governance**. The MVP is intentionally restricted to variance analysis, selected operating indicators, commentary, evaluation and human oversight. **Forecasting is out of scope.**
 
-The intended public MTA sources are Statement of Operations, Monthly Ridership/Traffic, and Overtime data. Their published formats require explicit mapping, aggregation, period alignment, source provenance and validation before the agent can use them. See [Data contract](docs/DATA_CONTRACT.md).
+The official public MTA sources are Statement of Operations, Monthly Ridership/Traffic, and Overtime data. Their published schemas and agency coverage are handled through an explicit ingestion script, with strict cross-source validation and exceptions. See [Data contract](docs/DATA_CONTRACT.md).
 
 ## Engineering documentation
 
 - [Architecture and safety model](docs/ARCHITECTURE.md)
-- [Data contracts and MTA ingestion plan](docs/DATA_CONTRACT.md)
+- [Data contracts and MTA ingestion](docs/DATA_CONTRACT.md)
+- [Frozen snapshot and update policy](docs/SNAPSHOT_POLICY.md)
 - [Evaluation methodology](docs/EVALUATION_PLAN.md)
 - [Research milestones and portfolio roadmap](docs/ROADMAP.md)
 
@@ -96,3 +97,34 @@ The intended study requires **at least 20 real variance-analysis cases**, with r
 ## License and disclosure
 
 No software license has been selected yet. The repository is private during development. Before making it public, review data licensing, API secrets, dependency licenses, academic policies and any attributable sources. All portfolio claims should be backed by reproducible measurements.
+
+
+## Source data: explicit, frozen releases
+
+This project **does not auto-refresh source data when the agent runs**. The official MTA public APIs are used only by a separate opt-in acquisition command. The output is a numbered snapshot with a `manifest.json` containing source metadata, row counts and SHA-256 hashes.
+
+First inspect source agency identifiers:
+
+```powershell
+python scripts/ingest_mta.py discover --year 2024
+```
+
+Create a candidate SIR release from real, official source data (only when deliberately requested):
+
+```powershell
+python scripts/ingest_mta.py freeze --year 2024 --plan-year 2024 --release-id mta-sir-2024-candidate-v1 --financial-agency SIR --ridership-agency SIR --overtime-agency SIR
+```
+
+Raw JSONL source rows and frozen CSV bytes live in ignored `data/raw/` and `data/releases/` directories, respectively. Archive both outside the repository for durability. Use a unique release ID to ingest newer MTA records; **never overwrite an existing version**.
+
+Verify and investigate exclusively against the frozen data:
+
+```powershell
+agentic-fpa --release data/releases/mta-sir-2024-candidate-v1 --agency SIR --period 2024-01 --dry-run
+```
+
+Remove `--dry-run` only after supplying a local Gemini API key. Source datasets cannot change beneath the agent: if any curated input is modified, release verification fails. The initial freeze is **automated/technical validation only**; independent MTA financial-statement reconciliation and human signoff remain required before calling it approved.
+
+SIR is selected because it appears in all three official datasets. LIRR does not appear in the overtime source's 2024 agency distribution. The ridership source has no budgeted ridership, so our tool explicitly computes **prior-year same-month** comparisons, not fictitious ridership budget variances.
+
+A GitHub Actions acquisition workflow can run the same process, but its artifacts are short-lived diagnostics, not permanent release storage.
