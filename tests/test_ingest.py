@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from decimal import Decimal
 
 
 def load_ingest():
@@ -72,3 +73,33 @@ def test_overtime_hours_reconcile_and_aggregate() -> None:
     rows[1]["total_overtime"] = "6"
     with pytest.raises(ValueError, match="Invalid overtime hours"):
         module.overtime_transform(rows, "SIR", 2024)
+
+
+
+def test_real_mta_gl_type_names_are_classified_explicitly() -> None:
+    module = load_ingest()
+    assert module._type_label("Total Revenue") == "revenue"
+    assert module._type_label("Total Expenses Before Non-Cash Liability Adjs.") == "expense"
+    assert module._type_label("Debt Service Expenses") == "expense"
+    assert module._type_label("Non-Cash Liabilities") is None
+
+
+def test_sparse_overtime_zero_fields_and_float_tolerance() -> None:
+    module = load_ingest()
+    rows = [
+        {
+            "agency": "SIR", "month": "2024-01-01T00:00:00.000",
+            "unscheduled_overtime": "25.0", "total_overtime": "25.0"
+        },
+        {
+            "agency": "SIR", "month": "2024-01-01T00:00:00.000",
+            "scheduled_overtime": "1.1", "unscheduled_overtime": "2.2",
+            "total_overtime": "3.3000000000000003"
+        },
+        {"agency": "SIR", "month": "2024-01-01T00:00:00.000"},
+    ]
+    output, audit = module.overtime_transform(rows, "SIR", 2024)
+    assert len(output) == 1
+    assert Decimal(output[0]["total_hours"]) == Decimal("28.3")
+    assert audit["source_missing_fields_treated_as_zero"]["scheduled_overtime"] == 2
+    assert audit["rows_with_tolerated_source_rounding"] == 1
