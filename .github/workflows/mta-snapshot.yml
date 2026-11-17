@@ -1,12 +1,8 @@
 name: MTA candidate snapshot (manual, unique release IDs)
 
-# Integration branch only: fire the otherwise manual workflow on this branch's push.
-# The main branch retains workflow_dispatch exclusively.
+# Freezes must be explicitly initiated. A code push must never create a new release.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - integration/release-id-20261117
 
 jobs:
   discover-and-freeze-candidate:
