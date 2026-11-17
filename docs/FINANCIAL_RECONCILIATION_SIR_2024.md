@@ -111,6 +111,17 @@ invalidate the decision and must not be silently waived.
 This disposition is a documented **research limitation acceptance**, not a
 retrospective accounting adjustment or audited financial-statement signoff.
 
+**Verification of decision against archived records:** The
+[historical integration run](https://github.com/Jason6700/agentic-fpa/actions/runs/44161423608)
+passed using the unchanged, independently pinned frozen 2024 SIR release.
+It verified exactly three explicitly authorized exceptions, reported
+`research_evaluation_permitted=true`, `cause_verified=false`, and
+`formal_financial_statement_reconciliation=not_achieved`. The original
+`source_vs_published_exceptions_require_review` comparison remains intact.
+The [Python CI run](https://github.com/Jason6700/agentic-fpa/actions/runs/44161215274)
+passed all **59** tests on Python 3.11 and 3.12. No post-close entries
+were reconstructed or added to the frozen files.
+
 ## Reproduction
 
 Retrieve the exact archived source+curated bundle and keep it outside Git.
