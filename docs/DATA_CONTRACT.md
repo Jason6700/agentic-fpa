@@ -47,3 +47,38 @@ Use `python scripts/ingest_mta.py ...` to build a candidate release with source-
 The agent verifies the release manifest **before each invocation** and will not retrieve any live API records at runtime. To adopt updated data, create a new ID, compare results, reconcile to the MTA's official reports, and explicitly switch to the new release. A release directory is immutable by policy and protected by hashes; for durable preservation, archive its complete bytes in private versioned object storage or as an encrypted archival bundle, not only an expiring CI artifact.
 
 A passing automated hash/shape check is **not** formal accounting reconciliation or human approval. Snapshot manifests are marked `automated_checks_passed_human_reconciliation_pending` until independent financial review.
+
+## Actual/Budget source reconciliation (separate from variance analysis)
+
+Actual is the reported financial outcome; Adopted Budget is the projection for
+the same reporting period. **They are not expected to equal each other.**
+`variance_usd = actual_usd - budget_usd` quantifies the difference, rather
+than detecting a failed reconciliation. Neither scenario is a balancing
+counterpart for the other.
+
+For every month and financial class, the reconciliation must prove **two
+independent equalities** from the frozen raw source data:
+
+- Source Actual = paired Actual + Actual-only exception amounts.
+- Source Adopted Budget = paired Adopted Budget + Budget-only exception amounts.
+
+Both sums use exact Decimal values; an omitted scenario is represented as
+**missing**, never a numeric zero. A published zero amount is a valid present
+scenario and is not considered missing.
+
+The reconciliation report keeps the source's financial classifications distinct:
+`operating_revenue`, `operating_expense`, `debt_service_expense` and
+`excluded_non_cash_liability`. Debt service is **not** merged into operating
+expense totals; non-cash liabilities are separately enumerated as excluded
+source records. Unexpected source types fail validation.
+
+Each paired curated row is independently checked for its fiscal month, agency,
+account type, actual, budget and cryptographic `source_ref` fingerprint. The
+raw-vs-curated report is `financial_reconciliation.json`, stored with the raw
+snapshot, not embedded in the immutable CSV release. Its SHA-256 is recorded in
+the release manifest provenance. Changing reconciliation code does not silently
+modify an existing frozen release.
+
+The results are **source-to-curated verification only**, not evidence of
+agreement to separately published MTA financial statements. Published-statement
+tie-out and human review remain distinct requirements.

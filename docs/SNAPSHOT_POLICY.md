@@ -76,3 +76,24 @@ branch/tag controls could not be enabled through this connection.
 For protection against a compromised Git registry, use independently
 controlled cryptographic signing keys or separately immutable trust storage.
 The locks are **candidate data integrity pins**, not accounting approvals.
+
+## Financial source reconciliation
+
+The `freeze` operation now produces `raw/<release-id>/financial_reconciliation.json`
+and refuses to publish a candidate if a paired amount, source reference or
+scenario population fails to tie to the original source rows. Source Actual and
+Adopted Budget are independently reconciled. Their actual-minus-budget
+**variance does not need to equal zero**.
+
+To audit a previously frozen release without changing its bytes:
+
+```powershell
+python scripts/reconcile_frozen_mta.py --release data/releases/<release-id> --release-lock locks/<release-id>.json --raw-dir data/raw/<release-id> --output reports/<release-id>-financial-reconciliation.json
+```
+
+This verifies the independent release lock and original raw-source SHA-256
+before calculating the report. An archived source may legitimately contain
+Actual-only or Budget-only categories, listed explicitly as exceptions.
+`source_to_curated_pass_human_statement_tieout_pending` does **not** certify
+agreement to independently published MTA financial statements or establish
+accounting signoff. Existing releases are never modified by this process.

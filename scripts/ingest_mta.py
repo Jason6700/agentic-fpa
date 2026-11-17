@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from agentic_fpa.snapshot import create_release, sha256_file
+from agentic_fpa.reconciliation import reconcile_financial
 from agentic_fpa.release_identity import (
     content_fingerprint, run_token, unique_release_id, validate_prefix
 )
@@ -468,6 +469,21 @@ def ingest(args: argparse.Namespace) -> dict[str, Any]:
              "total_hours", "source_ref"),
             overtime
         )
+        # Independent source-to-curated check. Actual and budget are not
+        # required to agree; each is reconciled to its own scenario in raw
+        # MTA records. Missing counterparts stay in the exceptions schedule.
+        reconciliation = reconcile_financial(
+            _read_raw(raw_dir / "financial.jsonl"), financial,
+            agency=args.financial_agency,
+            fiscal_year=args.year,
+            financial_plan_year=args.plan_year,
+            expense_type=args.expense_type,
+            budget_scenario=args.scenario,
+        )
+        (raw_dir / "financial_reconciliation.json").write_text(
+            json.dumps(reconciliation, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
         finance_periods = {r["period"] for r in financial}
         ridership_periods = {r["period"] for r in ridership}
         overtime_periods = {r["period"] for r in overtime}
@@ -514,6 +530,13 @@ def ingest(args: argparse.Namespace) -> dict[str, Any]:
             "source_agency_mapping": labels,
             "source_details": source_audit,
             "financial": finance_audit,
+            "financial_reconciliation": {
+                "status": reconciliation["status"],
+                "counts": reconciliation["counts"],
+                "report_sha256": sha256_file(raw_dir / "financial_reconciliation.json"),
+                "report_file": "financial_reconciliation.json",
+                "published_statement_tieout": "not_performed",
+            },
             "ridership": ridership_audit,
             "overtime": overtime_audit,
             "common_periods": common_periods,
@@ -534,7 +557,7 @@ def ingest(args: argparse.Namespace) -> dict[str, Any]:
             "raw_directory": str(raw_final),
             "common_periods": common_periods,
             "counts": {name: value["count"] for name, value in source_audit.items()},
-            "status": "frozen_candidate_awaiting_human_reconciliation",
+            "status": "source_reconciled_candidate_awaiting_published_statement_tieout",
         }
     finally:
         if stage_dir.exists():
