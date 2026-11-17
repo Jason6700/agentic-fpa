@@ -1,0 +1,7 @@
+period,agency,category,account_type,budget,actual,source_ref
+2024-01,DEMO_TRANSIT,Farebox revenue,revenue,10000000,9200000,synthetic:finance:2024-01:farebox
+2024-01,DEMO_TRANSIT,Payroll expense,expense,4000000,3900000,synthetic:finance:2024-01:payroll
+2024-01,DEMO_TRANSIT,Overtime expense,expense,900000,1230000,synthetic:finance:2024-01:overtime
+2024-01,DEMO_TRANSIT,Materials expense,expense,100000,70000,synthetic:finance:2024-01:materials
+2024-02,DEMO_TRANSIT,Farebox revenue,revenue,9700000,9900000,synthetic:finance:2024-02:farebox
+2024-02,DEMO_TRANSIT,Overtime expense,expense,900000,1050000,synthetic:finance:2024-02:overtime
