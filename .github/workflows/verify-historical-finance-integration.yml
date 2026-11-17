@@ -3,9 +3,7 @@ name: Verify historical frozen SIR 2024 financial reconciliation
 # Temporary integration-only run. It downloads EXISTING frozen data and does not
 # contact MTA APIs or create a new release.
 on:
-  push:
-    branches:
-      - integration/financial-recon-20261117
+  workflow_dispatch:
 
 jobs:
   historical-finance-tieout:
