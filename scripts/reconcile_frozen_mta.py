@@ -14,11 +14,12 @@ from pathlib import Path
 
 from agentic_fpa.data import DataValidationError
 from agentic_fpa.reconciliation import reconcile_financial
+from agentic_fpa.published_controls import compare_published_controls
 from agentic_fpa.release_trust import read_trusted_release_lock
 from agentic_fpa.snapshot import sha256_file, verify_release
 
 
-def run(raw_dir: Path, release: Path, lock_file: Path) -> dict:
+def run(raw_dir: Path, release: Path, lock_file: Path, published_controls: Path | None = None) -> dict:
     trusted = read_trusted_release_lock(lock_file, release_directory=release)
     manifest = verify_release(release, trusted_manifest_sha256=trusted.manifest_sha256)
     provenance = manifest["provenance"]
@@ -44,6 +45,21 @@ def run(raw_dir: Path, release: Path, lock_file: Path) -> dict:
         expense_type=finance_scope["expense_type"],
         budget_scenario=finance_scope["scenario"],
     )
+    if published_controls is not None:
+        controls_path = published_controls.resolve()
+        if controls_path.is_relative_to(release.resolve()) or controls_path.is_relative_to(
+            raw_dir.resolve()
+        ):
+            raise DataValidationError("Published controls must be external to raw/release archive")
+        controls = json.loads(controls_path.read_text(encoding="utf-8"))
+        published = compare_published_controls(source_rows, controls)
+        report["published_control_comparison"] = published
+        report["controls"]["published_financial_report_tieout"] = published["status"]
+        report["overall_status"] = (
+            "source_reconciled_published_exceptions_pending_review"
+            if published["exception_controls"] else
+            "source_and_selected_published_controls_match_pending_approval"
+        )
     report["verified_release_id"] = manifest["release_id"]
     report["verified_manifest_sha256"] = trusted.manifest_sha256
     report["verified_raw_financial_sha256"] = source_details["sha256"]
@@ -58,11 +74,17 @@ def main() -> None:
     parser.add_argument("--release", type=Path, required=True)
     parser.add_argument("--release-lock", type=Path, required=True)
     parser.add_argument(
+        "--published-controls", type=Path,
+        help="External independently transcribed published-report control values (optional)"
+    )
+    parser.add_argument(
         "--output", type=Path,
         help="Optional JSON audit report path outside the release and raw directories"
     )
     args = parser.parse_args()
-    report = run(args.raw_dir, args.release, args.release_lock)
+    report = run(
+        args.raw_dir, args.release, args.release_lock, args.published_controls
+    )
     if args.output:
         target = args.output.resolve()
         if target.is_relative_to(args.release.resolve()) or target.is_relative_to(
@@ -77,7 +99,10 @@ def main() -> None:
         "counts": report["counts"],
         "financial_reporting_periods": report["scope"]["periods"],
         "report_output": str(args.output) if args.output else None,
-        "published_statement_tieout": "not_performed",
+        "published_statement_tieout": report["controls"]["published_financial_report_tieout"],
+        "published_exception_controls": report.get(
+            "published_control_comparison", {}
+        ).get("exception_controls"),
     }, indent=2))
 
 

@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "published_report_url": "https://www.mta.info/document/173941",
+  "published_report_date": "2025-04-15",
+  "published_report_section": "MTA Staten Island Railway, 2024 Year-End Report, Non-Reimbursable Accrual Statement of Operations by Category, Adopted Budget vs. Actual",
+  "source_note": "Year-end report amounts are displayed in $ millions with three decimal places. Actuals are preliminary and subject to post-close adjustments. Control values transcribed from the MTA published report, not from the API.",
+  "scope": {
+    "fiscal_year": 2024,
+    "financial_plan_year": 2024,
+    "agency": "SIR",
+    "expense_type": "NREIMB",
+    "budget_scenario": "Adopted Budget",
+    "units": "millions_usd_3dp"
+  },
+  "controls": [
+    {
+      "published_label": "Farebox Revenue",
+      "source_type": "Total Revenue",
+      "source_subtype": null,
+      "source_general_ledger": "Farebox Revenue",
+      "published_actual_millions": "3.439",
+      "published_budget_millions": "4.802"
+    },
+    {
+      "published_label": "Other Revenue",
+      "source_type": "Total Revenue",
+      "source_subtype": null,
+      "source_general_ledger": "Other Revenue",
+      "published_actual_millions": "2.188",
+      "published_budget_millions": "1.645"
+    },
+    {
+      "published_label": "Payroll",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "Payroll",
+      "published_actual_millions": "30.551",
+      "published_budget_millions": "32.382"
+    },
+    {
+      "published_label": "Overtime",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "Overtime",
+      "published_actual_millions": "4.011",
+      "published_budget_millions": "3.469"
+    },
+    {
+      "published_label": "Health and Welfare",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "Health and Welfare",
+      "published_actual_millions": "6.451",
+      "published_budget_millions": "9.729"
+    },
+    {
+      "published_label": "OPEB Current Payment",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "OPEB Current Payments",
+      "published_actual_millions": "4.395",
+      "published_budget_millions": "3.245"
+    },
+    {
+      "published_label": "Pensions",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "Pension",
+      "published_actual_millions": "7.447",
+      "published_budget_millions": "8.100"
+    },
+    {
+      "published_label": "Other Fringe Benefits",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Labor Expenses",
+      "source_general_ledger": "Other Fringe Benefits",
+      "published_actual_millions": "1.446",
+      "published_budget_millions": "4.385"
+    },
+    {
+      "published_label": "Electric Power",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Electric Power",
+      "published_actual_millions": "5.020",
+      "published_budget_millions": "5.248"
+    },
+    {
+      "published_label": "Fuel",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Fuel",
+      "published_actual_millions": "0.295",
+      "published_budget_millions": "0.343"
+    },
+    {
+      "published_label": "Insurance",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Insurance",
+      "published_actual_millions": "1.532",
+      "published_budget_millions": "1.812"
+    },
+    {
+      "published_label": "Claims",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Claims",
+      "published_actual_millions": "2.731",
+      "published_budget_millions": "0.885"
+    },
+    {
+      "published_label": "Maintenance and Other Operating Contracts",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Maintenance and Other Operating Contracts",
+      "published_actual_millions": "3.362",
+      "published_budget_millions": "3.998"
+    },
+    {
+      "published_label": "Professional Service Contracts",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Professional Services Contracts",
+      "published_actual_millions": "2.015",
+      "published_budget_millions": "1.123"
+    },
+    {
+      "published_label": "Materials & Supplies",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Materials and Supplies",
+      "published_actual_millions": "3.539",
+      "published_budget_millions": "1.247"
+    },
+    {
+      "published_label": "Other Business Expenses",
+      "source_type": "Total Expenses Before Non-Cash Liability Adjs.",
+      "source_subtype": "Non-Labor Expenses",
+      "source_general_ledger": "Other Business Expenses",
+      "published_actual_millions": "0.497",
+      "published_budget_millions": "0.969"
+    }
+  ]
+}
