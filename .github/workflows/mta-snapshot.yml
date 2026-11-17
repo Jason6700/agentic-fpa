@@ -1,17 +1,14 @@
-name: MTA snapshot acquisition (manual or ingestion-code changes)
+name: MTA candidate snapshot (manual, unique release IDs)
 
+# Freezes must be explicitly initiated. A code push must never create a new release.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/ingest_mta.py"
-      - ".github/workflows/mta-snapshot.yml"
 
 jobs:
   discover-and-freeze-candidate:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # Required only for persistent annotated Git tag registry.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -25,31 +22,70 @@ jobs:
           python scripts/ingest_mta.py discover --year 2024 > /tmp/mta_discovery.json
           python - <<'PY'
           import json
-          r=json.load(open("/tmp/mta_discovery.json"))
-          for name, item in r.items():
-              print(name, "agencies:", [(v.get("agency"),v.get("n")) for v in item["agencies"]])
+          result = json.load(open("/tmp/mta_discovery.json", encoding="utf-8"))
+          for name, item in result.items():
+              print(name, "agencies:", [(v.get("agency"), v.get("n")) for v in item["agencies"]])
           PY
-      - name: Freeze one initial SIR 2024 candidate release
+      - name: Freeze uniquely identified SIR 2024 candidate
+        id: freeze
         run: |
           python scripts/ingest_mta.py freeze \
-            --year 2024 --plan-year 2024 --release-id mta-sir-2024-candidate-v1 \
+            --year 2024 --plan-year 2024 \
+            --release-prefix mta-sir-2024-candidate \
             --financial-agency SIR --ridership-agency SIR --overtime-agency SIR \
-            --data-root /tmp/agentic-fpa-source
+            --data-root /tmp/agentic-fpa-source > /tmp/mta_freeze.json
+          cat /tmp/mta_freeze.json
           python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
           from agentic_fpa.snapshot import verify_release
-          p="/tmp/agentic-fpa-source/releases/mta-sir-2024-candidate-v1"
-          manifest=verify_release(p)
-          print("FROZEN_RELEASE_VERIFIED", manifest["release_id"])
-          print("FILE_COUNTS", {k:v["rows"] for k,v in manifest["files"].items()})
+          result = json.loads(Path("/tmp/mta_freeze.json").read_text(encoding="utf-8"))
+          release_id = result["release_id"]
+          manifest = verify_release(Path(result["release_directory"]))
+          assert manifest["release_id"] == release_id
+          assert manifest["provenance"]["release_identity"]["data_fingerprint_sha256"] == result["data_fingerprint_sha256"]
+          print("FROZEN_RELEASE_VERIFIED", release_id)
+          print("FILE_COUNTS", {k: v["rows"] for k, v in manifest["files"].items()})
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"release_id={release_id}\n")
           PY
-      - name: Upload candidate source and release for human review
+      - name: Upload candidate source and release for review
+        id: archive
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mta-sir-2024-candidate-or-diagnostic
+          name: mta-sir-2024-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/mta_discovery.json
+            /tmp/mta_freeze.json
             /tmp/agentic-fpa-source/raw/
             /tmp/agentic-fpa-source/releases/
           retention-days: 7
           if-no-files-found: warn
+      - name: Reserve release ID in persistent Git tag registry
+        # The tag is a candidate identity reservation, NOT accounting approval.
+        if: steps.freeze.outcome == 'success' && steps.archive.outcome == 'success'
+        env:
+          RELEASE_ID: ${{ steps.freeze.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          release_dir="/tmp/agentic-fpa-source/releases/$RELEASE_ID"
+          manifest_sha="$(sha256sum "$release_dir/manifest.json" | awk '{print $1}')"
+          content_sha="$(python -c 'import json; print(json.load(open("/tmp/mta_freeze.json"))["data_fingerprint_sha256"])')"
+          tag="mta-dataset/$RELEASE_ID"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Release ID already reserved in Git: $tag"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" "$GITHUB_SHA" \
+            -m "MTA frozen candidate: $RELEASE_ID" \
+            -m "manifest_sha256=$manifest_sha" \
+            -m "data_fingerprint_sha256=$content_sha" \
+            -m "github_run_id=$GITHUB_RUN_ID; github_run_attempt=$GITHUB_RUN_ATTEMPT" \
+            -m "Candidate only; financial reconciliation pending"
+          # Non-forced push rejects a conflicting tag even under a race.
+          git push origin "refs/tags/$tag"
+          echo "Registered immutable candidate identity: $tag"
