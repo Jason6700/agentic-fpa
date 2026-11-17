@@ -1,0 +1,64 @@
+name: Verify research-only post-close assumption on frozen SIR data
+on:
+  push:
+    branches:
+      - integration/research-limitation-20261117
+jobs:
+  verify-research-only-limitation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Retrieve original frozen release (not a refresh)
+        uses: actions/download-artifact@v4
+        with:
+          name: mta-sir-2024-run-44139881966-attempt-1
+          run-id: 44139881966
+          github-token: ${{ github.token }}
+          path: /tmp/archive
+      - name: Apply research-only limitation to exact three published exceptions
+        run: |
+          set -euo pipefail
+          root="/tmp/archive/agentic-fpa-source"
+          release_id="mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c"
+          python scripts/reconcile_frozen_mta.py \
+            --raw-dir "$root/raw/$release_id" \
+            --release "$root/releases/$release_id" \
+            --release-lock "locks/$release_id.json" \
+            --published-controls data/external_controls/sir_2024_year_end_nonreimb.json \
+            --research-assumptions data/external_controls/sir_2024_post_close_research_assumption.json \
+            --output /tmp/research-assumption-check.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path("/tmp/research-assumption-check.json").read_text())
+          assert x["status"] == "source_to_curated_pass_human_statement_tieout_pending"
+          assert x["overall_status"] == "source_reconciled_external_differences_accepted_for_research_only"
+          assert x["published_control_comparison"]["exception_controls"] == 3
+          assert x["published_control_comparison"]["status"] == "source_vs_published_exceptions_require_review"
+          resolution=x["research_assumption_resolution"]
+          assert resolution["research_evaluation_permitted"] is True
+          assert resolution["cause_verified"] is False
+          assert resolution["formal_financial_statement_reconciliation"] == "not_achieved"
+          assert resolution["accepted_exception_count"] == 3
+          assert x["counts"]["paired_curated_categories"] == 216
+          print("HISTORICAL_RESEARCH_LIMITATION_VERIFIED")
+          print("ACCEPTED_LABELS", [a["published_label"] for a in resolution["accepted_exceptions"]])
+          print("FINANCIAL_STATEMENT_TIEOUT", x["controls"]["published_financial_report_tieout"])
+          PY
+      - name: Preserve integration audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sir-2024-research-limitation-integration
+          path: /tmp/research-assumption-check.json
+          retention-days: 7
+          if-no-files-found: warn
