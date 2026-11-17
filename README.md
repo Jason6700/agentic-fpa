@@ -148,3 +148,14 @@ candidate consistency checks and emits a new candidate for independent
 review. A candidate only becomes independently pinned after an operator
 reviews its recorded manifest checksum and commits a trust lock. See the
 [manifest authentication policy](docs/SNAPSHOT_POLICY.md#independent-manifest-authentication-trusted-release-locks).
+
+### Research assumption: preliminary SIR year-end Actual differences
+
+The frozen SIR 2024 API release independently reconciles to its original
+source records, but three API Actual values differ from MTA's preliminary
+2024 year-end published Actual values. The final post-close adjustments are
+not available to this project. The project owner elected to **accept these as
+documented, unverified post-close/reporting-vintage differences for research
+purposes only**. The original discrepancies and dollar amounts remain
+visible in the report; the frozen data and variance calculations are unchanged.
+See [financial reconciliation and research disposition](docs/FINANCIAL_RECONCILIATION_SIR_2024.md).

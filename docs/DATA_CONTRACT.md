@@ -96,3 +96,19 @@ published data sources or vintages, **not** an expectation that Actual equals
 Budget. The 2024 SIR year-end comparison identifies three API Actual
 differences (Farebox Revenue, Claims, Other Business Expenses) requiring
 review. See [year-end reconciliation findings](FINANCIAL_RECONCILIATION_SIR_2024.md).
+
+## Research-only acceptance of irreconcilable published Actual differences
+
+For the existing 2024 SIR frozen release, the owner explicitly accepts
+three documented API Actual versus preliminary year-end published Actual
+differences as a research limitation, with the **unverified** working
+explanation of post-close adjustments or dataset-vintage changes. This
+does not waive independent reconciliation of the API Actual and Budget to
+their archived source. The accepted differences, scope, frozen release ID,
+date and qualification are in
+`data/external_controls/sir_2024_post_close_research_assumption.json`.
+
+Reconciliation outputs continue to display all source-vs-published mismatches.
+The optional `--research-assumptions` flag marks the **exact** documented
+differences as accepted **for research only**, rejects unexpected changes,
+and does not mark financial-statement reconciliation as complete.

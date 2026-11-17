@@ -12,7 +12,10 @@ Original timeline: October 3 – December 8, 2026. Dec 8 is the course submissio
 - [x] Source discovery and candidate ingestion GitHub Actions workflow
 - [ ] Inspect the actual API download and confirm agency / financial scenario mappings
 - [ ] Obtain and archive the first verified real MTA release with raw records
-- [ ] Reconcile selected agency GL amounts to official MTA primary reporting
+- [x] Reconcile selected agency Actual and Adopted Budget independently to frozen official MTA API records
+- [x] Compare with 2024 SIR preliminary year-end published report and document 3 open differences
+- [x] Record explicit research-only acceptance of unverified post-close/reporting-vintage differences
+- [ ] Independent final financial-statement reconciliation (not possible with currently available post-close records; disclosed limitation)
 - [ ] Commit a small, attributable, fixed REAL MTA sample after verifying it
 - [ ] Run Gemini with real locked data and document tool traces
 - [ ] Evaluate 20+ independently validated cases, including repeated runs

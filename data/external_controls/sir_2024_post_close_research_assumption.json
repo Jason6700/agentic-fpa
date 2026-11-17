@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "release_id": "mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c",
+  "decision": "accept_documented_external_actual_differences_for_research",
+  "decision_date": "2026-11-17",
+  "scope": {
+    "fiscal_year": 2024,
+    "financial_plan_year": 2024,
+    "agency": "SIR",
+    "expense_type": "NREIMB",
+    "budget_scenario": "Adopted Budget",
+    "units": "millions_usd_3dp"
+  },
+  "published_report_url": "https://www.mta.info/document/173941",
+  "assumed_explanation": "possible_post_close_adjustments_or_reporting_vintage_unverified",
+  "cause_verified": false,
+  "research_use_only": true,
+  "rationale": "Project owner accepts a documented, unverified post-close/reporting-vintage explanation as a practical research assumption because the detailed final post-close adjustments are unavailable. The frozen MTA API source remains the authoritative reproducible research input. This decision waives no source-to-curated validation and does not certify agreement with the published year-end financial statements.",
+  "accepted_actual_exceptions": [
+    {
+      "published_label": "Farebox Revenue",
+      "actual_api_minus_published_usd": "426605.140"
+    },
+    {
+      "published_label": "Claims",
+      "actual_api_minus_published_usd": "4499978.000"
+    },
+    {
+      "published_label": "Other Business Expenses",
+      "actual_api_minus_published_usd": "426403.550"
+    }
+  ]
+}

@@ -15,11 +15,22 @@ from pathlib import Path
 from agentic_fpa.data import DataValidationError
 from agentic_fpa.reconciliation import reconcile_financial
 from agentic_fpa.published_controls import compare_published_controls
+from agentic_fpa.research_assumptions import apply_research_assumption
 from agentic_fpa.release_trust import read_trusted_release_lock
 from agentic_fpa.snapshot import sha256_file, verify_release
 
 
-def run(raw_dir: Path, release: Path, lock_file: Path, published_controls: Path | None = None) -> dict:
+def run(
+    raw_dir: Path,
+    release: Path,
+    lock_file: Path,
+    published_controls: Path | None = None,
+    research_assumptions: Path | None = None,
+) -> dict:
+    if research_assumptions is not None and published_controls is None:
+        raise DataValidationError(
+            "Research assumptions require independent published financial controls"
+        )
     trusted = read_trusted_release_lock(lock_file, release_directory=release)
     manifest = verify_release(release, trusted_manifest_sha256=trusted.manifest_sha256)
     provenance = manifest["provenance"]
@@ -55,7 +66,23 @@ def run(raw_dir: Path, release: Path, lock_file: Path, published_controls: Path 
         published = compare_published_controls(source_rows, controls)
         report["published_control_comparison"] = published
         report["controls"]["published_financial_report_tieout"] = published["status"]
-        report["overall_status"] = (
+        if research_assumptions is not None:
+            policy_path = research_assumptions.resolve()
+            if policy_path.is_relative_to(release.resolve()) or policy_path.is_relative_to(
+                raw_dir.resolve()
+            ):
+                raise DataValidationError(
+                    "Research assumption policy must be outside the raw/release archive"
+                )
+            policy = json.loads(policy_path.read_text(encoding="utf-8"))
+            report["research_assumption_resolution"] = apply_research_assumption(
+                published, policy, release_id=manifest["release_id"]
+            )
+            report["overall_status"] = (
+                "source_reconciled_external_differences_accepted_for_research_only"
+            )
+        else:
+            report["overall_status"] = (
             "source_reconciled_published_exceptions_pending_review"
             if published["exception_controls"] else
             "source_and_selected_published_controls_match_pending_approval"
@@ -78,12 +105,17 @@ def main() -> None:
         help="External independently transcribed published-report control values (optional)"
     )
     parser.add_argument(
+        "--research-assumptions", type=Path,
+        help="Explicit versioned research-only acceptance of exactly enumerated exceptions"
+    )
+    parser.add_argument(
         "--output", type=Path,
         help="Optional JSON audit report path outside the release and raw directories"
     )
     args = parser.parse_args()
     report = run(
-        args.raw_dir, args.release, args.release_lock, args.published_controls
+        args.raw_dir, args.release, args.release_lock, args.published_controls,
+        args.research_assumptions,
     )
     if args.output:
         target = args.output.resolve()
@@ -103,6 +135,14 @@ def main() -> None:
         "published_exception_controls": report.get(
             "published_control_comparison", {}
         ).get("exception_controls"),
+        "research_resolution": report.get("research_assumption_resolution", {}).get("status"),
+        "research_evaluation_permitted": report.get(
+            "research_assumption_resolution", {}
+        ).get("research_evaluation_permitted", False),
+        "formal_financial_statement_reconciliation": (
+            "not_achieved" if report.get("research_assumption_resolution")
+            else "not_certified"
+        ),
     }, indent=2))
 
 

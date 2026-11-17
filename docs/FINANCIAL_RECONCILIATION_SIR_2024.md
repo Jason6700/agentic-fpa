@@ -69,9 +69,47 @@ do not include post-close adjustments. **We have not verified the cause** of
 these three differences; possible data vintage or post-close changes must
 not be presented as an established explanation.
 
-**Status:** Source-to-curated reconciled, published year-end Actual
-differences **open for human review**. Do not certify the dataset as fully
-financial-statement reconciled or rewrite immutable historical records.
+**Status:** Source-to-curated reconciled. The three published year-end
+Actual differences remain **unexplained**, but have been **explicitly accepted
+for research use with disclosure** (see research assumption disposition below).
+Do not certify the dataset as fully financial-statement reconciled or rewrite
+immutable historical records.
+
+## Research assumption and disposition — accepted limitation (November 17, 2026)
+
+The project owner has decided to proceed because the final post-close
+adjustments are unavailable for independent verification. For purposes of
+this Brown research project, the three discrepancies are **accepted as a
+documented data-vintage/post-close limitation**, not cleared as matching
+published financial statement totals.
+
+- **Working explanation (unverified):** Subsequent post-close adjustments
+  and/or different reporting vintages may account for the differences between
+  the frozen Open Data snapshot and the previously published preliminary
+  year-end report. The exact cause has not been established.
+- **Authoritative research input:** The existing 2024 SIR frozen MTA API
+  release and its separately pinned SHA-256 manifest remain unchanged. Do
+  not blend alternative Actual values from the year-end PDF into the dataset.
+- **Preserved exceptions:** Farebox Revenue +$426,605.14; Claims
+  +$4,499,978.00; Other Business Expenses +$426,403.55 (API Actual minus
+  preliminary published Actual). These are not balanced or written off.
+- **Use authorized:** Reproducible FP&A variance analysis, agent testing,
+  research comparisons, and the capstone demonstration, subject to clear
+  dataset-provenance and limitation disclosure.
+- **Not authorized:** Claiming the three differences have been definitively
+  explained, that the final post-close entries are known, or that the frozen
+  API figures have been audited/reconciled to final published financial
+  statements.
+
+The machine-readable decision is at
+`data/external_controls/sir_2024_post_close_research_assumption.json`.
+When provided to the reconciliation script, the policy must match this
+**exact release ID** and the precise three observed Actual differences.
+New differences, changed dollar amounts, or unexpected Budget mismatches
+invalidate the decision and must not be silently waived.
+
+This disposition is a documented **research limitation acceptance**, not a
+retrospective accounting adjustment or audited financial-statement signoff.
 
 ## Reproduction
 
@@ -79,7 +117,7 @@ Retrieve the exact archived source+curated bundle and keep it outside Git.
 From a checkout of the pinned source code version:
 
 ```powershell
-python scripts/reconcile_frozen_mta.py --raw-dir data/raw/<release-id> --release data/releases/<release-id> --release-lock locks/<release-id>.json --published-controls data/external_controls/sir_2024_year_end_nonreimb.json --output reports/sir-2024-financial-review.json
+python scripts/reconcile_frozen_mta.py --raw-dir data/raw/<release-id> --release data/releases/<release-id> --release-lock locks/<release-id>.json --published-controls data/external_controls/sir_2024_year_end_nonreimb.json --research-assumptions data/external_controls/sir_2024_post_close_research_assumption.json --output reports/sir-2024-financial-review.json
 ```
 
 The command checks the trusted manifest and raw source SHA-256 before doing
