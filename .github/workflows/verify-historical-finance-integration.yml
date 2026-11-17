@@ -1,0 +1,67 @@
+name: Verify historical frozen SIR 2024 financial reconciliation
+
+# Temporary integration-only run. It downloads EXISTING frozen data and does not
+# contact MTA APIs or create a new release.
+on:
+  push:
+    branches:
+      - integration/financial-recon-20261117
+
+jobs:
+  historical-finance-tieout:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Download original frozen GitHub Actions archive
+        uses: actions/download-artifact@v4
+        with:
+          name: mta-sir-2024-run-44139881966-attempt-1
+          run-id: 44139881966
+          github-token: ${{ github.token }}
+          path: /tmp/existing-frozen-archive
+      - name: Reconcile both scenarios independently to original records
+        run: |
+          set -euo pipefail
+          root=/tmp/existing-frozen-archive/agentic-fpa-source
+          release_id=mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c
+          python scripts/reconcile_frozen_mta.py \
+            --raw-dir "$root/raw/$release_id" \
+            --release "$root/releases/$release_id" \
+            --release-lock "locks/$release_id.json" \
+            --output /tmp/sir-2024-source-reconciliation.json
+          python - <<'PY'
+          import json
+          from decimal import Decimal
+          from pathlib import Path
+          report = json.loads(Path("/tmp/sir-2024-source-reconciliation.json").read_text())
+          assert report["status"] == "source_to_curated_pass_human_statement_tieout_pending"
+          counts = report["counts"]
+          assert counts["paired_curated_categories"] == 216, counts
+          assert counts["unmatched_actual_only_categories"] == 12, counts
+          assert counts["unmatched_budget_only_categories"] == 0, counts
+          assert len(report["scope"]["periods"]) == 12
+          for group in report["totals_by_period_and_financial_class"]:
+              assert Decimal(group["actual_source_tie_out_difference_usd"]) == 0
+              assert Decimal(group["budget_source_tie_out_difference_usd"]) == 0
+          jan = [x for x in report["totals_by_period_and_financial_class"] if x["period"]=="2024-01"]
+          print("LIVE_FROZEN_RECONCILIATION_PASSED", counts)
+          print("JANUARY_CLASS_TOTALS", jan)
+          print("PUBLISHED_REPORT_TIEOUT", report["controls"]["published_financial_report_tieout"])
+          PY
+      - name: Save reconciliation report for independent review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sir-2024-financial-reconciliation-existing-frozen-v1
+          path: /tmp/sir-2024-source-reconciliation.json
+          retention-days: 7
+          if-no-files-found: warn
