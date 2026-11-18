@@ -99,8 +99,20 @@ def main() -> None:
         f"in {args.period}. Use analytical tools, cite source_ref, distinguish "
         "facts from hypotheses, and prepare draft management commentary for review."
     )
-    print(json.dumps({"data_identity": data_identity}, indent=2))
-    print(run_investigation(store, question))
+    from agentic_fpa.evidence import EvidenceValidationError
+    try:
+        verified_document = run_investigation(
+            store, question, agency=args.agency, period=args.period,
+            data_identity=data_identity,
+        )
+    except EvidenceValidationError as exc:
+        print(json.dumps({
+            "status": "blocked_evidence_validation",
+            "approval_status": "unapproved_no_report",
+            "reason": str(exc),
+        }, indent=2))
+        raise SystemExit(2) from None
+    print(verified_document)
 
 
 if __name__ == "__main__":

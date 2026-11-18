@@ -6,7 +6,7 @@
 2. **Deterministic analytical engine:** `finance.py` computes actual-minus-budget amounts and favorable/unfavorable classifications. Expense variances invert the economic favorable sign; revenue variances preserve it. Every output carries the `source_ref` of its originating record.
 3. **Controlled LangChain tools:** `tools.py` exposes read-only functions for available scope, material variances, financial detail, ridership and overtime.
 4. **Gemini/LangChain orchestration:** `agent.py` builds a `create_agent` tool-calling loop with `ChatGoogleGenerativeAI(model="gemini-3.8-flash")`. No fixed tool-call sequence is hardcoded.
-5. **Human-reviewed output:** system instructions demand source support, uncertainty, and a draft designation; a formal reviewer approval gate and persistent audit-trail UI remain future work.
+5. **Enforced evidence boundary:** `evidence.py` requires strictly structured numeric claims, exact source references observed in current tool responses, valid units/categories and deterministic rendering. Unverifiable output fails closed rather than being presented as management commentary. `review.py` supports separate explicit local reviewer attestations; authenticated RBAC and a persistent audit-trail UI remain future work.
 
 ## Financial definitions
 
@@ -14,7 +14,7 @@
 - For **revenue**, positive actual-minus-budget is favorable.
 - For **expense**, negative actual-minus-budget is favorable.
 - Percent variance = 100 × (actual − budget) / abs(budget); null when budget is zero.
-- Initial configurable-by-constructor materiality rule: **absolute variance ≥ $100,000 AND absolute percent ≥ 5%**. Zero budget waives only the percentage requirement. These are demonstration thresholds, **not an MTA-approved policy**.
+- The previous $100,000 AND 5% rule remains for synthetic demonstrations. Real frozen research runs require the separately versioned class-sensitive SIR 2024 FP&A screening policy, not financial-statement audit materiality.
 - Sorting is by absolute dollar impact, not sign.
 
 The engine uses decimal arithmetic, not the LLM's text-based math. Monetary inputs must be in **USD** on a consistent monthly basis.
@@ -39,3 +39,15 @@ The engine uses decimal arithmetic, not the LLM's text-based math. Monetary inpu
 ## Reference implementation
 
 CLI runs with `--dry-run` invoke only the deterministic layer. Without `--dry-run`, the LangChain agent chooses among tool calls based on the user question, with credentials supplied locally through environment variables.
+
+
+## Source-to-claim evidence validation
+
+See [evidence contract and reviewer gate](EVIDENCE_VALIDATION.md).
+The LLM proposes tool-supported JSON facts, not publishable prose. The
+validator requires source refs to be present in BOTH the loaded immutable
+dataset and the authenticated ToolMessages in the same agent run; numeric
+facts must match `FinanceStore` field values exactly (Decimal). The renderer
+creates the final observations from verified fields and predefined
+noncausal investigative labels. Validated reports are always marked
+unapproved pending separate human review, irrespective of LLM wording.

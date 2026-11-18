@@ -175,3 +175,19 @@ unrestricted financial-line tool retains all categories. These are FP&A
 
 The source financials, independent manifest lock, and research-only post-close
 disclosure are unchanged; only the deterministic selection policy has changed.
+
+
+### Deterministic claim validation and unapproved drafts
+
+The non-dry-run agent no longer publishes unrestricted LLM-written financial
+commentary. Gemini proposes a strict structured evidence draft; deterministic
+Python checks every cited value, scope, metric, unit and source reference
+against verified data **and against tool results observed during that run**.
+Invalid output is blocked; valid output is rendered from source values with
+`approval_status=unapproved_draft` and an artifact digest.
+
+Human approval/rejection, when performed, is an explicit **separate** local
+decision that references the exact verified draft. It is not an LLM action
+and is not authenticated RBAC. See [evidence and human review controls]
+(docs/EVIDENCE_VALIDATION.md) for the schema and limitations. A live Gemini
+run remains to be evaluated against the frozen full release.

@@ -46,3 +46,20 @@ calculations and sample both queued and unqueued categories. Include the
 source release ID, manifest checksum, screening policy ID and policy file
 hash in evaluation records. See
 [MATERIALITY_CALIBRATION_SIR_2024.md](MATERIALITY_CALIBRATION_SIR_2024.md).
+
+
+## Enforced evidence-boundary measurements
+
+The agent now emits a strict claim contract validated against tool-observed
+`source_ref` entries and deterministic values, then code renders the
+commentary. Evaluate the **denominator** of submitted claims, accepted claims,
+blocked drafts, missing evidence and invalid metric/unit/category/scope errors.
+Record the reason for every blocked draft. Include invalid JSON, fabricated
+claims, tool-not-observed references, inappropriate cross-dataset source use
+and false approval prompts in adversarial cases.
+
+All accepted drafts retain `approval_status=unapproved_draft`.
+A local reviewer decision is a separate self-attested record bound by artifact
+SHA-256; do not report that record as authenticated RBAC. The current offline
+tests establish deterministic enforcement only. Live Gemini, 20+ real
+investigation cases and human-reviewed timing remain uncompleted.

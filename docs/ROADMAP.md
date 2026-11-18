@@ -20,7 +20,8 @@ Original timeline: October 3 – December 8, 2026. Dec 8 is the course submissio
 - [x] Calibrate versioned class-specific FP&A investigation screening to frozen 2024 SIR data
 - [ ] Run Gemini with real locked data and document tool traces
 - [ ] Evaluate 20+ independently validated cases, including repeated runs
-- [ ] Human approval workflow and persistent audit trail
+- [x] Deterministic tool-observed claim validation, structured evidence drafts and local self-attested human review decision record
+- [ ] Authenticated reviewer approval workflow, durable persistent audit trail and UI (not yet implemented)
 - [ ] Final project documentation and portfolio-ready demonstration
 
 The initially implemented automation **never refreshes a live agent**. It only runs a separate acquisition/diagnostic job when intentionally dispatched or when ingestion code changes are pushed. The frozen release is read from its explicit version path.
