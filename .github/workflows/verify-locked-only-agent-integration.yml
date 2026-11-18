@@ -1,8 +1,6 @@
 name: Verify locked-only agent input enforcement (integration)
 on:
-  push:
-    branches:
-      - integration/locked-only-agent-20261118
+  workflow_dispatch:
 
 jobs:
   verify-locked-only-data-path:
