@@ -34,3 +34,15 @@ For reproducibility, repeat a subset of cases multiple times, pre-register scori
 ## Completion criteria
 
 The evaluation remains **not completed** until case-level results and their source snapshots are checked in (after privacy and licensing review), and reported metrics can be regenerated.
+
+## Screening-policy evaluation separation
+
+The investigation shortlist uses a separately versioned, frozen-data-calibrated
+FP&A screening policy (`sir-2024-fpa-screening-v1`) rather than the former
+global $100,000 AND 5% rule. The policy was **calibrated in-sample on 2024 SIR
+data**, so its selected cases are NOT an independent test of detection
+accuracy. Evaluate agent accuracy against independent, deterministic reference
+calculations and sample both queued and unqueued categories. Include the
+source release ID, manifest checksum, screening policy ID and policy file
+hash in evaluation records. See
+[MATERIALITY_CALIBRATION_SIR_2024.md](MATERIALITY_CALIBRATION_SIR_2024.md).

@@ -6,6 +6,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any
 
+from agentic_fpa.materiality import MaterialityPolicy, financial_class, screen_variance
+
 from agentic_fpa.data import (
     DataValidationError,
     FinancialRow,
@@ -40,6 +42,8 @@ class FinanceStore:
         overtime: tuple[OvertimeRow, ...],
         min_abs_variance: Decimal = Decimal("100000"),
         min_pct_variance: Decimal = Decimal("5"),
+        *,
+        materiality_policy: MaterialityPolicy | None = None,
     ) -> None:
         if min_abs_variance < 0 or min_pct_variance < 0:
             raise ValueError("Materiality thresholds must be nonnegative")
@@ -48,14 +52,26 @@ class FinanceStore:
         self.overtime = overtime
         self.min_abs_variance = min_abs_variance
         self.min_pct_variance = min_pct_variance
+        self.materiality_policy = materiality_policy
+        if materiality_policy is not None:
+            if min_abs_variance != Decimal("100000") or min_pct_variance != Decimal("5"):
+                raise ValueError("Legacy demo cutoffs cannot override a versioned screening policy")
+            for row in financial:
+                materiality_policy.validate_row(row)
 
     @classmethod
-    def from_directory(cls, directory: str | Path) -> "FinanceStore":
+    def from_directory(
+        cls,
+        directory: str | Path,
+        *,
+        materiality_policy: MaterialityPolicy | None = None,
+    ) -> "FinanceStore":
         root = Path(directory)
         return cls(
             financial=load_financial(root / "financial.csv"),
             ridership=load_ridership(root / "ridership.csv"),
             overtime=load_overtime(root / "overtime.csv"),
+            materiality_policy=materiality_policy,
         )
 
     def available_scope(self) -> dict[str, Any]:
@@ -91,9 +107,20 @@ class FinanceStore:
             pct = (
                 abs(signed_variance) / abs(row.budget) * 100 if row.budget != 0 else None
             )
-            material = abs(signed_variance) >= self.min_abs_variance and (
-                pct is None or pct >= self.min_pct_variance
-            )
+            if self.materiality_policy is not None:
+                material, screening_triggers, group = screen_variance(
+                    row, self.materiality_policy
+                )
+                selection_policy = self.materiality_policy.policy_id
+            else:
+                # Backward-compatible synthetic demo mode only. Real frozen
+                # releases require a separately versioned screening policy.
+                material = abs(signed_variance) >= self.min_abs_variance and (
+                    pct is None or pct >= self.min_pct_variance
+                )
+                screening_triggers = ["legacy_absolute_and_relative"] if material else []
+                group = financial_class(row)
+                selection_policy = "legacy-demo-only-100000-and-5pct"
             output.append({
                 "period": row.period,
                 "agency": row.agency,
@@ -105,6 +132,9 @@ class FinanceStore:
                 "variance_pct": _percent(signed_variance, row.budget),
                 "favorable_status": status,
                 "material": material,
+                "screening_policy_id": selection_policy,
+                "financial_class": group,
+                "screening_triggers": screening_triggers,
                 "source_ref": row.source_ref,
                 "note": "Percentage undefined when budget is zero" if row.budget == 0 else "",
             })
@@ -115,15 +145,27 @@ class FinanceStore:
         )
 
     def material_variances(self, agency: str, period: str) -> dict[str, Any]:
-        rows = [row for row in self.all_variances(agency, period) if row["material"]]
-        return {
-            "agency": agency,
-            "period": period,
-            "policy": {
+        all_rows = self.all_variances(agency, period)
+        rows = [row for row in all_rows if row["material"]]
+        policy = (
+            self.materiality_policy.summary()
+            if self.materiality_policy is not None
+            else {
+                "policy_id": "legacy-demo-only-100000-and-5pct",
+                "purpose": "synthetic_testing_only_not_calibrated",
                 "min_absolute_usd": _format_decimal(self.min_abs_variance),
                 "min_absolute_pct": _format_decimal(self.min_pct_variance),
                 "operator": "AND, except percentage waived for zero budget",
-            },
+            }
+        )
+        return {
+            "agency": agency,
+            "period": period,
+            "screening_not_audit_materiality": True,
+            "total_financial_lines": len(all_rows),
+            "selected_for_investigation": len(rows),
+            "not_selected_but_retrievable": len(all_rows) - len(rows),
+            "policy": policy,
             "rows": rows,
         }
 

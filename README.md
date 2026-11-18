@@ -88,6 +88,7 @@ The official public MTA sources are Statement of Operations, Monthly Ridership/T
 - [Data contracts and MTA ingestion](docs/DATA_CONTRACT.md)
 - [Frozen snapshot and update policy](docs/SNAPSHOT_POLICY.md)
 - [2024 SIR financial source and published-report reconciliation](docs/FINANCIAL_RECONCILIATION_SIR_2024.md)
+- [2024 SIR FP&A materiality screening calibration](docs/MATERIALITY_CALIBRATION_SIR_2024.md)
 - [Evaluation methodology](docs/EVALUATION_PLAN.md)
 - [Research milestones and portfolio roadmap](docs/ROADMAP.md)
 
@@ -123,7 +124,7 @@ Raw JSONL source rows and frozen CSV bytes live in ignored `data/raw/` and `data
 Verify and investigate exclusively against the frozen data:
 
 ```powershell
-agentic-fpa --release data/releases/<generated-release-id> --release-lock locks/<generated-release-id>.json --agency SIR --period 2024-01 --dry-run
+agentic-fpa --release data/releases/<generated-release-id> --release-lock locks/<generated-release-id>.json --materiality-policy config/materiality/sir_2024_screening_v1.json --agency SIR --period 2024-01 --dry-run
 ```
 
 Remove `--dry-run` only after supplying a local Gemini API key. Source datasets cannot change beneath the agent: if any curated input is modified, release verification fails. The initial freeze is **automated/technical validation only**; independent MTA financial-statement reconciliation and human signoff remain required before calling it approved.
@@ -159,3 +160,18 @@ documented, unverified post-close/reporting-vintage differences for research
 purposes only**. The original discrepancies and dollar amounts remain
 visible in the report; the frozen data and variance calculations are unchanged.
 See [financial reconciliation and research disposition](docs/FINANCIAL_RECONCILIATION_SIR_2024.md).
+
+### Calibrated monthly investigation screening
+
+Frozen research runs now **require an explicit versioned materiality policy**.
+For the frozen 2024 SIR source, use
+`--materiality-policy config/materiality/sir_2024_screening_v1.json`.
+This policy selects 131 of 216 category-month comparisons (instead of the
+99 selected by the earlier generic $100,000 AND 5% rule), including the January
+Farebox Revenue shortfall. Screening results identify their triggers; the
+unrestricted financial-line tool retains all categories. These are FP&A
+**investigation thresholds, not audit materiality**. See
+[calibration details](docs/MATERIALITY_CALIBRATION_SIR_2024.md).
+
+The source financials, independent manifest lock, and research-only post-close
+disclosure are unchanged; only the deterministic selection policy has changed.

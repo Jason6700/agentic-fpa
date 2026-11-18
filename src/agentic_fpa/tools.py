@@ -24,7 +24,7 @@ def build_tools(store: FinanceStore) -> list:
 
     @tool
     def get_material_variances(agency: str, period: str) -> str:
-        """Return validated material financial budget-versus-actual variances for agency and YYYY-MM."""
+        """Return FP&A review-selected budget-versus-actual variances, NOT audit materiality; provide policy triggers."""
         return as_json(store.material_variances, agency, period)
 
     @tool

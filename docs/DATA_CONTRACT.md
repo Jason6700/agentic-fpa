@@ -112,3 +112,18 @@ Reconciliation outputs continue to display all source-vs-published mismatches.
 The optional `--research-assumptions` flag marks the **exact** documented
 differences as accepted **for research only**, rejects unexpected changes,
 and does not mark financial-statement reconciliation as complete.
+
+## Versioned FP&A investigation selection policy
+
+Real frozen-release agent runs must supply
+`--materiality-policy config/materiality/sir_2024_screening_v1.json` in
+addition to the separately trusted manifest lock. The policy includes
+per-class absolute cutoffs, relative percentage cutoffs with dollar floors,
+and a separate threshold for nonzero Actual against zero Budget.
+
+**This is not audit materiality.** Screen selection does not alter the
+curated `financial.csv`, amounts, variances, or `source_ref`; a line
+excluded from the investigation shortlist remains available through
+unrestricted financial-line retrieval. The policy is pinned to the frozen
+source content hash, agency and year and is NOT silently recalibrated.
+See [SIR calibration](MATERIALITY_CALIBRATION_SIR_2024.md).

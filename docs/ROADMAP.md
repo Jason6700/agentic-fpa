@@ -17,6 +17,7 @@ Original timeline: October 3 – December 8, 2026. Dec 8 is the course submissio
 - [x] Record explicit research-only acceptance of unverified post-close/reporting-vintage differences
 - [ ] Independent final financial-statement reconciliation (not possible with currently available post-close records; disclosed limitation)
 - [ ] Commit a small, attributable, fixed REAL MTA sample after verifying it
+- [x] Calibrate versioned class-specific FP&A investigation screening to frozen 2024 SIR data
 - [ ] Run Gemini with real locked data and document tool traces
 - [ ] Evaluate 20+ independently validated cases, including repeated runs
 - [ ] Human approval workflow and persistent audit trail

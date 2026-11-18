@@ -18,6 +18,7 @@ from typing import Any
 
 from agentic_fpa.data import DataValidationError
 from agentic_fpa.finance import FinanceStore
+from agentic_fpa.materiality import MaterialityPolicy
 
 CURATED_FILES = ("financial.csv", "ridership.csv", "overtime.csv")
 RELEASE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$")
@@ -158,7 +159,20 @@ def verify_release(
     return verify_candidate_release(directory)
 
 
-def load_release(directory: str | Path, *, trusted_manifest_sha256: str) -> FinanceStore:
-    """Never load a frozen dataset unless its independently pinned manifest matches."""
-    verify_release(directory, trusted_manifest_sha256=trusted_manifest_sha256)
-    return FinanceStore.from_directory(directory)
+def load_release(
+    directory: str | Path,
+    *,
+    trusted_manifest_sha256: str,
+    materiality_policy: MaterialityPolicy | None = None,
+) -> FinanceStore:
+    """Require a trusted manifest, and optionally verify an explicit screening policy.
+
+    The snapshot creation path does not apply materiality screening. Research
+    agent CLI usage requires an explicit calibrated policy (enforced by CLI).
+    """
+    manifest = verify_release(directory, trusted_manifest_sha256=trusted_manifest_sha256)
+    if materiality_policy is not None:
+        materiality_policy.validate_release(manifest)
+    return FinanceStore.from_directory(
+        directory, materiality_policy=materiality_policy
+    )

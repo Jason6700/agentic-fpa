@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "policy_id": "sir-2024-fpa-screening-v1",
+  "purpose": "fpna_investigation_screening_not_audit_materiality",
+  "agency": "SIR",
+  "fiscal_year": 2024,
+  "source_content_sha256": "82da89c2a46b862c1de2ff3e5b9262854a56f61de605aa82a03c5a88b24698d2",
+  "calibration_note": "In-sample FP&A screening calibration using 216 paired monthly category lines in the frozen 2024 SIR release. Candidate review load targeted approximately 10-12 of 18 available monthly lines while capturing meaningful small revenue shortfalls. Not statistical inference, audit materiality, or an ex-post measure of agent accuracy.",
+  "thresholds": {
+    "operating_revenue": {
+      "absolute_usd": "75000",
+      "relative_pct": "15",
+      "relative_floor_usd": "25000",
+      "zero_budget_floor_usd": "5000"
+    },
+    "operating_expense": {
+      "absolute_usd": "150000",
+      "relative_pct": "25",
+      "relative_floor_usd": "50000",
+      "zero_budget_floor_usd": "10000"
+    },
+    "debt_service_expense": {
+      "absolute_usd": "250000",
+      "relative_pct": "25",
+      "relative_floor_usd": "75000",
+      "zero_budget_floor_usd": "25000"
+    }
+  }
+}
