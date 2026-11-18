@@ -108,3 +108,29 @@ research exercise, **not dynamically computed** when the agent runs.
 agent evaluation must use independently verified factual answers and include
 both selected and unselected examples. Do not present the 131-case screen as
 an independent proof of optimal detection performance.
+
+## Verified integration results — November 18, 2026
+
+The calibrated selection code and its frozen-release CLI were exercised against
+the **original archived 2024 SIR dataset**, not a live API refresh:
+
+- [Integration run](https://github.com/Jason6700/agentic-fpa/actions/runs/44376169562)
+  **passed** with the independently pinned dataset and this versioned policy.
+  Confirmed 216 rows, 99 legacy selections, 131 calibrated selections,
+  37 newly selected lines, five previously selected lines removed from the
+  automatic shortlist, and 12 monthly periods.
+- The deterministic agent CLI loaded the locked archive with
+  `--materiality-policy`, verified the source fingerprint, and selected
+  **9 January** investigation lines including Farebox Revenue.
+- [Full Python CI](https://github.com/Jason6700/agentic-fpa/actions/runs/44375899721)
+  passed **70 tests on Python 3.11 and Python 3.12**.
+- The full calibration report was preserved as an Actions artifact named
+  `sir-2024-materiality-calibration-verification` (short-lived, retention
+  seven days). The source, manifest, and locked files were not modified.
+- The temporary integration branch workflow was restored to **manual-only**.
+  The production MTA ingestion workflow on `main` remains manual-only.
+
+**Disposition:** Version 1 is suitable as the fixed FP&A investigation
+screening policy for the existing 2024 SIR research snapshot. It is **not**
+an audit-materiality standard and is not evidence of independent agent
+evaluation performance.
