@@ -62,3 +62,7 @@ The application now **fails closed** at two independent entry points:
 Development output is labeled `research_data_eligible=false` and `llm_execution_enabled=false`; trusted source dry-runs and live research runs have an independently checked frozen release and screening policy. Simulated agent executors are for tests, not a production model-bypass interface.
 
 **Threat boundary:** These are application controls, not operating-system sandboxes. A Python operator who can change code or mutate in-process objects can circumvent them. The control is designed to prevent accidental/unapproved evaluation or model execution with unverified data, not to resist a malicious repository maintainer.
+
+### Archived release integration result
+
+The [November 18, 2026 integration](LOCKED_DATA_EXECUTION_VERIFICATION.md) confirmed against the unchanged SIR 2024 frozen archive that trusted source loading succeeds, a live `--data-dir` request is rejected before model construction, and explicitly opted-in development data cannot be represented as research-eligible. Python 3.11 and 3.12 CI both passed 103 tests. This was not a live Gemini invocation.

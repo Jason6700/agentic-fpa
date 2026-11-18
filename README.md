@@ -92,6 +92,7 @@ The official public MTA sources are Statement of Operations, Monthly Ridership/T
 - [2024 SIR financial source and published-report reconciliation](docs/FINANCIAL_RECONCILIATION_SIR_2024.md)
 - [2024 SIR FP&A materiality screening calibration](docs/MATERIALITY_CALIBRATION_SIR_2024.md)
 - [Evaluation methodology](docs/EVALUATION_PLAN.md)
+- [Locked data execution verification](docs/LOCKED_DATA_EXECUTION_VERIFICATION.md)
 - [Research milestones and portfolio roadmap](docs/ROADMAP.md)
 
 ## Evaluation philosophy

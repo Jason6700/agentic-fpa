@@ -63,3 +63,7 @@ A local reviewer decision is a separate self-attested record bound by artifact
 SHA-256; do not report that record as authenticated RBAC. The current offline
 tests establish deterministic enforcement only. Live Gemini, 20+ real
 investigation cases and human-reviewed timing remain uncompleted.
+
+## Required data execution mode for formal evaluation
+
+**Every live Gemini evaluation case must use `--release`, `--release-lock` and `--materiality-policy`.** An unlocked `--data-dir` invocation cannot reach the model, while explicit `--dry-run --dev-unlocked-data` output is labeled `research_data_eligible=false`. Do not include synthetic demo or unlocked development output in reported agent performance metrics. The [locked-data integration report](LOCKED_DATA_EXECUTION_VERIFICATION.md) documents the gate and archived-source test.
