@@ -1,0 +1,95 @@
+name: Verify frozen 2024 SIR materiality calibration (integration only)
+
+on:
+  push:
+    branches:
+      - integration/materiality-calibration-20261118
+
+jobs:
+  verify-calibration:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Download original frozen MTA release (no API refresh)
+        uses: actions/download-artifact@v4
+        with:
+          name: mta-sir-2024-run-44139881966-attempt-1
+          run-id: 44139881966
+          github-token: ${{ github.token }}
+          path: /tmp/archive
+      - name: Compare versioned policy against full frozen year
+        run: |
+          set -euo pipefail
+          rid=mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c
+          root=/tmp/archive/agentic-fpa-source
+          python scripts/calibrate_materiality.py \
+            --release "$root/releases/$rid" \
+            --release-lock "locks/$rid.json" \
+            --materiality-policy config/materiality/sir_2024_screening_v1.json \
+            --output /tmp/materiality-calibration-sir-2024.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("/tmp/materiality-calibration-sir-2024.json").read_text())
+          assert p["financial_comparison_lines"]==216, p
+          assert p["months"]==12
+          assert p["legacy_selected"]==99
+          assert p["calibrated_selected"]==131
+          assert p["newly_selected"]==37
+          assert p["previously_selected_now_unselected"]==5
+          assert p["selected_by_class"]=={
+              "debt_service_expense":16,
+              "operating_expense":96,
+              "operating_revenue":19,
+          }, p["selected_by_class"]
+          jan=next(m for m in p["monthly"] if m["period"]=="2024-01")
+          assert jan["legacy_selected"]==7
+          assert jan["calibrated_selected"]==9
+          assert any(
+              x["period"]=="2024-01" and x["category"].endswith("Farebox Revenue")
+              and x["actual_minus_budget_usd"]=="-86343.95"
+              for x in p["newly_selected_details"]
+          )
+          print("MATERIALITY_CALIBRATION_LIVE_PASSED",
+                p["legacy_selected"],p["calibrated_selected"],p["newly_selected"],
+                p["previously_selected_now_unselected"])
+          PY
+      - name: Run deterministic agent CLI against unchanged frozen data
+        run: |
+          set -euo pipefail
+          rid=mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c
+          root=/tmp/archive/agentic-fpa-source
+          agentic-fpa \
+            --release "$root/releases/$rid" \
+            --release-lock "locks/$rid.json" \
+            --materiality-policy config/materiality/sir_2024_screening_v1.json \
+            --agency SIR --period 2024-01 --dry-run > /tmp/materiality-fpna-cli.json
+          python - <<'PY'
+          import json
+          p=json.load(open("/tmp/materiality-fpna-cli.json"))
+          assert p["data_identity"]["materiality_policy_id"]=="sir-2024-fpa-screening-v1"
+          rows=p["material_variances"]["rows"]
+          assert len(rows)==9, len(rows)
+          assert any(x["category"].endswith("Farebox Revenue") for x in rows)
+          assert p["material_variances"]["screening_not_audit_materiality"] is True
+          print("MATERIALITY_AGENT_CLI_LIVE_PASSED",len(rows))
+          PY
+      - name: Retain calibration report for reviewer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sir-2024-materiality-calibration-verification
+          path: |
+            /tmp/materiality-calibration-sir-2024.json
+            /tmp/materiality-fpna-cli.json
+          retention-days: 7
+          if-no-files-found: warn
