@@ -1,0 +1,62 @@
+name: Generate universal dependency lock (integration only)
+
+# One-off workflow to resolve dependencies and commit the resulting universal
+# uv.lock on an isolated branch. Not installed on the main branch.
+on:
+  push:
+    branches:
+      - integration/dependency-lock-20261118
+    paths:
+      - .github/workflows/bootstrap-dependency-lock.yml
+  workflow_dispatch:
+
+jobs:
+  resolve-and-lock:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install fixed uv resolver
+        run: python -m pip install "uv==0.10.0"
+      - name: Lock all direct and transitive dependencies
+        run: |
+          uv lock
+          uv lock --check
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          lock = tomllib.loads(Path("uv.lock").read_text(encoding="utf-8"))
+          assert lock["requires-python"] == ">=3.11, <3.13" or lock["requires-python"] == ">=3.11,<3.13", lock["requires-python"]
+          pkgs = lock["package"]
+          assert len(pkgs) > 10, len(pkgs)
+          for pkg in pkgs:
+              if pkg["name"] == "agentic-fpa":
+                  continue
+              assert "version" in pkg, pkg
+              if pkg.get("wheels"):
+                  assert all(w.get("hash","").startswith("sha256:") for w in pkg["wheels"])
+              if pkg.get("sdist"):
+                  assert pkg["sdist"].get("hash","").startswith("sha256:")
+          print("LOCK_VERIFIED", len(pkgs), "packages", "bytes", Path("uv.lock").stat().st_size)
+          PY
+      - name: Install and run full test suite from locked graph
+        run: |
+          uv sync --locked --all-extras
+          uv run --locked --all-extras python -m pytest -q
+          uv run --locked --all-extras python -m compileall -q src
+      - name: Commit generated lock to isolated integration branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git diff --cached --exit-code && { echo "::error::No new lockfile"; exit 1; } || true
+          git commit -m "Lock full dependency graph with uv 0.10.0"
+          git push origin HEAD:integration/dependency-lock-20261118
+          echo "COMMITTED_LOCK" "$(git rev-parse HEAD)"
