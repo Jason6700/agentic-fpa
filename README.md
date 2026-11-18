@@ -191,3 +191,10 @@ decision that references the exact verified draft. It is not an LLM action
 and is not authenticated RBAC. See [evidence and human review controls]
 (docs/EVIDENCE_VALIDATION.md) for the schema and limitations. A live Gemini
 run remains to be evaluated against the frozen full release.
+
+
+Validation checks were exercised against the unchanged frozen 2024 SIR
+records in [this integration run](https://github.com/Jason6700/agentic-fpa/actions/runs/44380474325),
+with four verified numeric claims, an intentionally fabricated value blocked,
+and the result still pending human review. The test used simulated tool
+invocations, not a live Gemini API call.

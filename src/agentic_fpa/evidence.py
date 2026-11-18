@@ -145,8 +145,21 @@ def observed_refs_from_messages(messages: Sequence[Any]) -> set[str]:
     return observed
 
 
+def _unique_json_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    found: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in found:
+            raise ValueError("Duplicate model JSON key")
+        found[key] = value
+    return found
+
+
+def _reject_nonfinite_constant(value: str) -> None:
+    raise ValueError(f"Invalid nonfinite JSON constant: {value}")
+
+
 def parse_final_json(content: Any) -> dict[str, Any]:
-    """Strict JSON only. No prose/markdown fallbacks or model self-attestations."""
+    """Strict JSON only. No prose, duplicate keys or model self-attestations."""
     if isinstance(content, list):
         if len(content) != 1 or not isinstance(content[0], dict):
             _fail("Final model output must be a single JSON text response")
@@ -154,7 +167,10 @@ def parse_final_json(content: Any) -> dict[str, Any]:
     if not isinstance(content, str):
         _fail("Final model output is not a JSON string")
     try:
-        parsed = json.loads(content)
+        parsed = json.loads(
+            content, object_pairs_hook=_unique_json_fields,
+            parse_constant=_reject_nonfinite_constant,
+        )
     except (json.JSONDecodeError, ValueError):
         _fail("Final model output is not valid strict JSON")
     if not isinstance(parsed, dict):
@@ -247,7 +263,7 @@ def validate_draft(
             _fail("Investigation must use a supported structured code and two refs")
         code = item["code"]
         refs = item["source_refs"]
-        if code not in INVESTIGATIONS or not isinstance(refs, list) or len(refs) != 2:
+        if not isinstance(code, str) or code not in INVESTIGATIONS or not isinstance(refs, list) or len(refs) != 2:
             _fail("Unsupported investigation code or source pair")
         if any(not isinstance(ref, str) or ref not in refs_cited for ref in refs):
             _fail("Investigation must cite two explicitly verified claims")

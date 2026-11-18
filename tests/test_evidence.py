@@ -262,3 +262,18 @@ def test_human_review_explicit_and_artifact_bound(store, example):
         )
     with pytest.raises(EvidenceValidationError, match="at least 20"):
         review_decision(draft, reviewer_id="reviewer", decision="reject", rationale="short")
+
+
+
+def test_duplicate_json_key_and_nonfinite_constant_fail_closed():
+    with pytest.raises(EvidenceValidationError, match="valid strict JSON"):
+        parse_final_json('{"schema_version":1,"schema_version":1}')
+    with pytest.raises(EvidenceValidationError, match="valid strict JSON"):
+        parse_final_json('{"schema_version":NaN}')
+
+
+def test_nonstring_investigation_code_fails_closed(store, example):
+    bad = copy.deepcopy(example)
+    bad["investigations"][0]["code"] = {"illegal": "nested"}
+    with pytest.raises(EvidenceValidationError, match="Unsupported investigation code"):
+        check(store, bad)

@@ -118,3 +118,26 @@ source financial reporting vintage, LLM reasoning quality or the relevance of
 every possible investigative question. It strictly prevents unsupported
 structured numeric claims from being published as validated evidence, and
 keeps human interpretation/review necessary.
+
+
+## Verified archived-data integration — November 18, 2026
+
+The [frozen MTA evidence integration run](https://github.com/Jason6700/agentic-fpa/actions/runs/44380474325)
+passed against the **unchanged, manifest-pinned SIR 2024 dataset**, with
+the versioned FP&A screening policy:
+
+- 216 original paired financial lines verified from the frozen archive.
+- Four explicit financial, ridership and overtime claims from January 2024
+  passed source-reference, metric, unit, exact-value and tool-observation checks.
+- A deliberately falsified dollar amount was **blocked** despite citing a
+  valid source_ref, and the original validated output remained
+  `approval_status=unapproved_draft`.
+- A separately created local reviewer decision was bound to the exact draft
+  checksum, without modifying the draft.
+- The test uses **mocked model execution with real MTA data and actual
+  LangChain ToolMessages**. It does NOT call Gemini or establish live
+  model-format adherence or an agent evaluation accuracy score.
+
+The temporary branch's push trigger was disabled after verification. GitHub
+Actions retains the structured integration report as a short-lived artifact
+named `sir-2024-source-bound-evidence-validation`.
