@@ -1,8 +1,6 @@
 name: Verify source-bound evidence on frozen MTA release (integration only)
 on:
-  push:
-    branches:
-      - integration/evidence-validation-20261118
+  workflow_dispatch:
 jobs:
   verified-draft-boundary:
     runs-on: ubuntu-latest
