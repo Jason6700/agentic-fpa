@@ -25,7 +25,7 @@ def main() -> None:
     )
     source.add_argument(
         "--data-dir", type=Path, default=None,
-        help="UNLOCKED demo or development CSV directory (defaults to data/demo)"
+        help="UNLOCKED CSV directory; requires --dry-run and --dev-unlocked-data"
     )
     parser.add_argument(
         "--release-lock", type=Path,
@@ -35,6 +35,10 @@ def main() -> None:
         "--materiality-policy", type=Path,
         help="Explicit versioned FP&A screening policy, REQUIRED for frozen research releases"
     )
+    parser.add_argument(
+        "--dev-unlocked-data", action="store_true",
+        help="Explicit opt-in for arbitrary CSV input; only valid with --data-dir --dry-run"
+    )
     parser.add_argument("--agency", default="DEMO_TRANSIT")
     parser.add_argument("--period", default="2024-01", help="YYYY-MM")
     parser.add_argument("--question", default="", help="Custom investigation question")
@@ -43,6 +47,22 @@ def main() -> None:
         help="Run deterministic tools only; no API key or network"
     )
     args = parser.parse_args()
+
+    # Reject unsafe execution paths BEFORE loading CSVs, checking credentials,
+    # or constructing any LangChain/Gemini tools.
+    if args.release is None and not args.dry_run:
+        parser.error(
+            "Live agent execution requires --release, --release-lock, "
+            "and --materiality-policy; unlocked development data is offline-only"
+        )
+    if args.release is not None and args.dev_unlocked_data:
+        parser.error("--dev-unlocked-data cannot be combined with --release")
+    if args.data_dir is not None:
+        if not args.dry_run or not args.dev_unlocked_data:
+            parser.error("--data-dir requires both --dry-run and --dev-unlocked-data")
+    elif args.dev_unlocked_data:
+        parser.error("--dev-unlocked-data requires an explicit --data-dir")
+
     if args.release is not None:
         if args.release_lock is None:
             parser.error("--release requires --release-lock from trusted source-controlled history")
@@ -67,6 +87,7 @@ def main() -> None:
             "trust_check": "external_manifest_sha256_pin_verified",
             "trusted_manifest_sha256": trusted.manifest_sha256,
             "mode": "locked_release",
+            "research_data_eligible": True,
             "release_id": manifest["release_id"],
             "manifest_status": manifest["status"],
             "file_sha256": {k: v["sha256"] for k, v in manifest["files"].items()},
@@ -78,8 +99,16 @@ def main() -> None:
             parser.error("--materiality-policy requires --release")
         store = FinanceStore.from_directory(args.data_dir or Path("data/demo"))
         data_identity = {
-            "mode": "unlocked_demo_or_development",
-            "warning": "Do not use unlocked data for reproducible experimental claims",
+            "mode": (
+                "unlocked_development_dry_run" if args.data_dir is not None
+                else "synthetic_demo_dry_run"
+            ),
+            "research_data_eligible": False,
+            "llm_execution_enabled": False,
+            "warning": (
+                "DEVELOPMENT ONLY: unsigned/unlocked data is not eligible for "
+                "research agent evaluation or MTA financial conclusions"
+            ),
         }
 
     if args.dry_run:

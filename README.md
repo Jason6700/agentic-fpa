@@ -46,24 +46,26 @@ On macOS/Linux, activate with `source .venv/bin/activate`.
 **Deterministic demo (does not call an LLM):**
 
 ```powershell
-agentic-fpa --dry-run --data-dir data/demo --agency DEMO_TRANSIT --period 2024-01
+agentic-fpa --dry-run --agency DEMO_TRANSIT --period 2024-01
 ```
 
-**Actual LangChain/Gemini tool-using agent:**
+**Actual LangChain/Gemini tool-using agent (verified release only):**
 
-1. Copy `.env.example` to `.env`.
-2. Set `GOOGLE_API_KEY` to your own key from [Google AI Studio](https://aistudio.google.com/apikey). Never commit the key.
-3. Execute:
+1. Restore the explicitly frozen MTA dataset and its independently pinned manifest lock.
+2. Copy `.env.example` to `.env` and supply a local `GOOGLE_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Never commit it.
+3. Specify the exact verified dataset, trust lock and calibrated selection policy:
 
 ```powershell
-agentic-fpa --data-dir data/demo --agency DEMO_TRANSIT --period 2024-01
+agentic-fpa --release data/releases/<release-id> --release-lock locks/<release-id>.json --materiality-policy config/materiality/sir_2024_screening_v1.json --agency SIR --period 2024-01 --question "Investigate revenue and overtime variances and identify evidence gaps."
 ```
 
-To use a custom question:
+**Optional unlocked development CSV inspection (offline only):**
 
 ```powershell
-agentic-fpa --agency DEMO_TRANSIT --period 2024-01 --question "Investigate revenue and overtime variances and identify evidence gaps."
+agentic-fpa --data-dir data/demo --dry-run --dev-unlocked-data --agency DEMO_TRANSIT --period 2024-01
 ```
+
+Using `--data-dir` without both explicit development opt-in and `--dry-run` fails. Running without `--release` and without `--dry-run` also fails, even if a Gemini API key is configured.
 
 The demo agency and all numbers under `data/demo/` are **synthetic and invented for testing**, not sourced from MTA, notwithstanding the example month. No management conclusions about the real MTA can be drawn from them. API use may incur charges.
 
@@ -141,7 +143,7 @@ from your source-controlled checkout. This detects archive tampering even if
 someone also edits the manifest to recalculate the CSV hashes.
 
 ```powershell
-agentic-fpa --release data/releases/mta-sir-2024-candidate-v1 --release-lock locks/mta-sir-2024-candidate-v1.json --agency SIR --period 2024-01 --dry-run
+agentic-fpa --release data/releases/<verified-release-id> --release-lock locks/<verified-release-id>.json --materiality-policy config/materiality/sir_2024_screening_v1.json --agency SIR --period 2024-01 --dry-run
 ```
 
 The CLI refuses unpinned `--release` runs. Ingestion itself still performs
@@ -197,3 +199,7 @@ records in [this integration run](https://github.com/Jason6700/agentic-fpa/actio
 with four verified numeric claims, an intentionally fabricated value blocked,
 and the result still pending human review. The test used simulated tool
 invocations, not a live Gemini API call.
+
+### Locked-source-only model execution
+
+The CLI rejects all live Gemini runs unless `--release`, `--release-lock` and `--materiality-policy` are supplied and verified before model construction. The agent factory independently rejects a normal `FinanceStore.from_directory()` store. Synthetic default `--dry-run` and explicitly opted-in `--data-dir --dry-run --dev-unlocked-data` runs remain supported **without an LLM** and are labeled `research_data_eligible=false`. Neither mode is admissible for formal research evaluation. See [runtime data isolation](docs/ARCHITECTURE.md#runtime-data-isolation-and-evaluation).

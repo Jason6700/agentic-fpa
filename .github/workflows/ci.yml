@@ -27,4 +27,6 @@ jobs:
       - name: Run offline tests
         run: python -m pytest -q
       - name: Exercise deterministic CLI
-        run: agentic-fpa --dry-run --data-dir data/demo --agency DEMO_TRANSIT --period 2024-01
+        run: |
+          agentic-fpa --dry-run --agency DEMO_TRANSIT --period 2024-01
+          agentic-fpa --dry-run --dev-unlocked-data --data-dir data/demo --agency DEMO_TRANSIT --period 2024-01

@@ -12,6 +12,7 @@ import hmac
 import json
 import re
 import shutil
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,19 @@ from agentic_fpa.materiality import MaterialityPolicy
 CURATED_FILES = ("financial.csv", "ridership.csv", "overtime.csv")
 RELEASE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$")
 MANIFEST_SCHEMA_VERSION = 1
+
+
+@dataclass(frozen=True)
+class VerifiedReleaseProvenance:
+    """Proof that this FinanceStore was loaded by the pinned-release code path.
+
+    This is a process-local application control, not a cryptographic signature
+    against a Python caller deliberately modifying the running process.
+    """
+    release_id: str
+    trusted_manifest_sha256: str
+    materiality_policy_id: str
+
 
 
 def sha256_file(path: Path) -> str:
@@ -173,6 +187,15 @@ def load_release(
     manifest = verify_release(directory, trusted_manifest_sha256=trusted_manifest_sha256)
     if materiality_policy is not None:
         materiality_policy.validate_release(manifest)
-    return FinanceStore.from_directory(
+    store = FinanceStore.from_directory(
         directory, materiality_policy=materiality_policy
     )
+    if materiality_policy is not None:
+        # Only the independent-hash-verified loader grants provenance needed
+        # by the live agent path. Plain from_directory() is always unlocked.
+        store._verified_release_provenance = VerifiedReleaseProvenance(
+            release_id=manifest["release_id"],
+            trusted_manifest_sha256=trusted_manifest_sha256,
+            materiality_policy_id=materiality_policy.policy_id,
+        )
+    return store

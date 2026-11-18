@@ -22,6 +22,7 @@ from agentic_fpa.evidence import (
     validate_draft,
 )
 from agentic_fpa.finance import FinanceStore
+from agentic_fpa.snapshot import VerifiedReleaseProvenance
 from agentic_fpa.tools import build_tools
 
 SYSTEM_PROMPT = """
@@ -80,7 +81,23 @@ unobserved tool evidence, and unbounded prose.
 """.strip()
 
 
+def require_verified_agent_store(store: FinanceStore) -> VerifiedReleaseProvenance:
+    """Block live model construction from unlocked or uncalibrated inputs."""
+    proof = getattr(store, "_verified_release_provenance", None)
+    if (
+        not isinstance(proof, VerifiedReleaseProvenance)
+        or store.materiality_policy is None
+        or proof.materiality_policy_id != store.materiality_policy.policy_id
+    ):
+        raise RuntimeError(
+            "Live Gemini agent requires a verified frozen release and "
+            "versioned materiality policy; development CSVs are offline-only"
+        )
+    return proof
+
+
 def build_agent(store: FinanceStore):
+    require_verified_agent_store(store)
     if not os.getenv("GOOGLE_API_KEY"):
         raise RuntimeError("Set GOOGLE_API_KEY in .env or the environment")
     model = ChatGoogleGenerativeAI(

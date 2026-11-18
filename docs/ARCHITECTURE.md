@@ -51,3 +51,14 @@ facts must match `FinanceStore` field values exactly (Decimal). The renderer
 creates the final observations from verified fields and predefined
 noncausal investigative labels. Validated reports are always marked
 unapproved pending separate human review, irrespective of LLM wording.
+
+## Runtime data isolation and evaluation
+
+The application now **fails closed** at two independent entry points:
+
+1. The CLI rejects a non-`--dry-run` invocation without `--release`. When a release is present, `--release-lock` and `--materiality-policy` are mandatory and checked before Gemini is constructed. Any `--data-dir` option requires **both** `--dry-run` and `--dev-unlocked-data` to make unsafe development access explicit. There is no implicit Gemini-on-demo fallback.
+2. The model factory `build_agent(store)` rejects programmatically supplied stores unless they carry process-local provenance issued by the independently hash-verified `load_release` with a matching versioned materiality policy. A bare `FinanceStore.from_directory` cannot be used to construct the production Gemini agent.
+
+Development output is labeled `research_data_eligible=false` and `llm_execution_enabled=false`; trusted source dry-runs and live research runs have an independently checked frozen release and screening policy. Simulated agent executors are for tests, not a production model-bypass interface.
+
+**Threat boundary:** These are application controls, not operating-system sandboxes. A Python operator who can change code or mutate in-process objects can circumvent them. The control is designed to prevent accidental/unapproved evaluation or model execution with unverified data, not to resist a malicious repository maintainer.

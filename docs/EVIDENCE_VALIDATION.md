@@ -141,3 +141,7 @@ the versioned FP&A screening policy:
 The temporary branch's push trigger was disabled after verification. GitHub
 Actions retains the structured integration report as a short-lived artifact
 named `sir-2024-source-bound-evidence-validation`.
+
+## Model input eligibility
+
+Live Gemini invocation through the CLI requires a pinned `--release`, separately stored `--release-lock` and dataset-specific `--materiality-policy`. The `build_agent` factory independently refuses a FinanceStore with no verified release provenance. Unlocked `--data-dir` is limited to `--dry-run --dev-unlocked-data` and is never an acceptable source for real-data agent evaluation. Offline mocked executors remain available exclusively as simulated regression tests; they are not live-model validation.
