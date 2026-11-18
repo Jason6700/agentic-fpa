@@ -1,9 +1,7 @@
 name: Verify frozen 2024 SIR materiality calibration (integration only)
 
 on:
-  push:
-    branches:
-      - integration/materiality-calibration-20261118
+  workflow_dispatch:
 
 jobs:
   verify-calibration:
