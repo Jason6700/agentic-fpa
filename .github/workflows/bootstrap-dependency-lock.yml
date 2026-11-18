@@ -3,11 +3,6 @@ name: Generate universal dependency lock (integration only)
 # One-off workflow to resolve dependencies and commit the resulting universal
 # uv.lock on an isolated branch. Not installed on the main branch.
 on:
-  push:
-    branches:
-      - integration/dependency-lock-20261118
-    paths:
-      - .github/workflows/bootstrap-dependency-lock.yml
   workflow_dispatch:
 
 jobs:
