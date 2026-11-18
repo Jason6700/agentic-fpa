@@ -1,0 +1,117 @@
+name: Verify locked-only agent input enforcement (integration)
+on:
+  push:
+    branches:
+      - integration/locked-only-agent-20261118
+
+jobs:
+  verify-locked-only-data-path:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e .
+      - name: Download existing frozen MTA archive (no API refresh)
+        uses: actions/download-artifact@v4
+        with:
+          name: mta-sir-2024-run-44139881966-attempt-1
+          run-id: 44139881966
+          github-token: ${{ github.token }}
+          path: /tmp/frozen-mta
+      - name: Verify trusted release and refuse unlocked Gemini
+        run: |
+          set -euo pipefail
+          root="/tmp/frozen-mta/agentic-fpa-source"
+          rid="mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c"
+          dir="$root/releases/$rid"
+          agentic-fpa --release "$dir" \
+            --release-lock "locks/$rid.json" \
+            --materiality-policy config/materiality/sir_2024_screening_v1.json \
+            --dry-run --agency SIR --period 2024-01 > /tmp/locked-sir-2024.json
+          python - <<'PY'
+          import json
+          p=json.load(open("/tmp/locked-sir-2024.json"))
+          assert p["data_identity"]["mode"]=="locked_release"
+          assert p["data_identity"]["research_data_eligible"] is True
+          assert p["data_identity"]["trust_check"]=="external_manifest_sha256_pin_verified"
+          assert p["material_variances"]["selected_for_investigation"]==9
+          assert any(x["category"].endswith("Farebox Revenue") for x in p["material_variances"]["rows"])
+          print("PINNED_SIR_2024_ACCEPTED")
+          PY
+          set +e
+          agentic-fpa --data-dir "$dir" --agency SIR --period 2024-01 >/tmp/unlocked-stdout.txt 2>/tmp/unlocked-stderr.txt
+          status=$?
+          set -e
+          test "$status" -eq 2
+          grep -q "Live agent execution requires --release" /tmp/unlocked-stderr.txt
+          echo "UNLOCKED_LIVE_REJECTED_BEFORE_MODEL"
+          set +e
+          agentic-fpa --dry-run --data-dir "$dir" --agency SIR --period 2024-01 >/tmp/unopted-stdout.txt 2>/tmp/unopted-stderr.txt
+          status=$?
+          set -e
+          test "$status" -eq 2
+          grep -q "requires both --dry-run and --dev-unlocked-data" /tmp/unopted-stderr.txt
+          echo "UNOPTED_DEV_DATA_REJECTED"
+          agentic-fpa --dry-run --dev-unlocked-data --data-dir "$dir" \
+            --agency SIR --period 2024-01 > /tmp/development-only.json
+          python - <<'PY'
+          import json
+          p=json.load(open("/tmp/development-only.json"))
+          assert p["data_identity"]["mode"]=="unlocked_development_dry_run"
+          assert p["data_identity"]["research_data_eligible"] is False
+          assert p["data_identity"]["llm_execution_enabled"] is False
+          print("EXPLICIT_DEV_MODE_IS_NONRESEARCH")
+          PY
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from agentic_fpa.agent import build_agent
+          from agentic_fpa.finance import FinanceStore
+          rid="mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c"
+          # Test the same raw folder through from_directory -- not load_release.
+          directory=Path("/tmp/frozen-mta/agentic-fpa-source")/"releases"/rid
+          store=FinanceStore.from_directory(directory)
+          os.environ["GOOGLE_API_KEY"]="integration-no-network-key"
+          try:
+              build_agent(store)
+          except RuntimeError as exc:
+              assert "verified frozen release" in str(exc),str(exc)
+              print("PROGRAMMATIC_UNVERIFIED_STORE_REJECTED")
+          else:
+              raise AssertionError("Unverified store was allowed into model factory")
+          PY
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report={
+              "status":"pass",
+              "release_id":"mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c",
+              "verified_release_dry_run":True,
+              "live_from_data_dir_rejected":True,
+              "implicit_dev_data_rejected":True,
+              "explicit_dev_data_research_eligible":False,
+              "programmatic_factory_rejects_unverified_store":True,
+              "gemini_api_called":False,
+              "historical_frozen_data_modified":False
+          }
+          Path("/tmp/locked-only-agent-check.json").write_text(json.dumps(report,indent=2)+"\n")
+          print("LOCKED_ONLY_INPUT_INTEGRATION_PASSED")
+          PY
+      - name: Retain integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: locked-only-frozen-agent-source-verification
+          path: |
+            /tmp/locked-only-agent-check.json
+            /tmp/locked-sir-2024.json
+            /tmp/development-only.json
+            /tmp/unlocked-stderr.txt
+          retention-days: 7
+          if-no-files-found: warn
