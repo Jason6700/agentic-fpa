@@ -1,0 +1,164 @@
+name: Verify source-bound evidence on frozen MTA release (integration only)
+on:
+  push:
+    branches:
+      - integration/evidence-validation-20261118
+jobs:
+  verified-draft-boundary:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Retrieve existing pinned 2024 SIR archive
+        uses: actions/download-artifact@v4
+        with:
+          name: mta-sir-2024-run-44139881966-attempt-1
+          run-id: 44139881966
+          github-token: ${{ github.token }}
+          path: /tmp/existing-mta-archive
+      - name: Verify model-output boundary against real frozen source
+        run: |
+          python - <<'PY'
+          import copy
+          import json
+          from pathlib import Path
+          from langchain_core.messages import AIMessage, ToolMessage
+          from agentic_fpa.agent import run_investigation
+          from agentic_fpa.evidence import EvidenceValidationError
+          from agentic_fpa.materiality import MaterialityPolicy
+          from agentic_fpa.release_trust import read_trusted_release_lock
+          from agentic_fpa.review import review_decision
+          from agentic_fpa.snapshot import load_release, verify_release
+
+          release_id="mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c"
+          root=Path("/tmp/existing-mta-archive/agentic-fpa-source")
+          directory=root/"releases"/release_id
+          pin=read_trusted_release_lock(
+              Path("locks")/(release_id+".json"),release_directory=directory
+          )
+          manifest=verify_release(directory,trusted_manifest_sha256=pin.manifest_sha256)
+          policy=MaterialityPolicy.from_file("config/materiality/sir_2024_screening_v1.json")
+          store=load_release(directory,trusted_manifest_sha256=pin.manifest_sha256,
+                             materiality_policy=policy)
+          assert len(store.financial)==216
+          scope=store.material_variances("SIR","2024-01")
+          assert scope["selected_for_investigation"]==9
+          financial={row["category"].split(" | ")[-1]:row for row in scope["rows"]}
+          fare=financial["Farebox Revenue"]
+          exp=financial["Overtime"]
+          rides=store.ridership_metrics("SIR","2024-01")
+          hours=store.overtime_metrics("SIR","2024-01")
+
+          observations=[
+              ("financial",fare,"actual_minus_budget_usd","USD"),
+              ("financial",exp,"actual_minus_budget_usd","USD"),
+              ("ridership",rides,"actual_minus_comparison_trips","trips"),
+              ("overtime",hours,"total_hours","hours"),
+          ]
+          claims=[{
+              "kind":kind,"source_ref":row["source_ref"],
+              "category":row["category"] if kind=="financial" else None,
+              "metric":metric,"value":row[metric],"unit":unit
+          } for kind,row,metric,unit in observations]
+          payload={
+              "schema_version":1,"agency":"SIR","period":"2024-01",
+              "claims":claims,
+              "investigations":[
+                  {"code":"ridership_revenue_association",
+                   "source_refs":[fare["source_ref"],rides["source_ref"]]},
+                  {"code":"overtime_expense_association",
+                   "source_refs":[exp["source_ref"],hours["source_ref"]]}
+              ],
+              "review_questions":[
+                  "inspect_transaction_detail","investigate_farebox_drivers",
+                  "investigate_overtime_mix"
+              ]
+          }
+
+          class StubToolAgent:
+              def __init__(self,final):
+                  self.final=final
+              def invoke(self,*args,**kwargs):
+                  return {"messages":[
+                      ToolMessage(content=json.dumps(scope),
+                                  name="get_material_variances",tool_call_id="tool1"),
+                      ToolMessage(content=json.dumps(rides),
+                                  name="get_ridership_metrics",tool_call_id="tool2"),
+                      ToolMessage(content=json.dumps(hours),
+                                  name="get_overtime_metrics",tool_call_id="tool3"),
+                      AIMessage(content=json.dumps(self.final))
+                  ]}
+
+          output=json.loads(run_investigation(
+              store, "Investigate revenue and overtime",
+              agency="SIR",period="2024-01",agent_executor=StubToolAgent(payload),
+              data_identity={
+                  "mode":"locked_release","release_id":release_id,
+                  "trusted_manifest_sha256":pin.manifest_sha256,
+                  "materiality_policy_id":policy.policy_id
+              }
+          ))
+          assert output["status"]=="awaiting_human_review"
+          assert output["approval_status"]=="unapproved_draft"
+          assert len(output["claims"])==4
+          assert output["claims"][0]["value"]=="-86343.95"
+          assert output["claims"][1]["value"]=="166922.35"
+          assert output["claims"][2]["value"]=="5689.00"
+          assert output["claims"][3]["value"]=="10286.17"
+          assert len(output["tool_trace"])==3
+          assert "causation" in output["management_commentary"]["hypotheses_to_investigate"][0]
+
+          rejected=copy.deepcopy(payload)
+          rejected["claims"][0]["value"]="-999999.00"
+          try:
+              run_investigation(
+                  store,"Investigate",agency="SIR",period="2024-01",
+                  agent_executor=StubToolAgent(rejected)
+              )
+          except EvidenceValidationError:
+              blocked=True
+          else:
+              blocked=False
+          assert blocked, "Fabricated values must never be presented as verified"
+
+          decision=review_decision(
+              output, reviewer_id="integration-test-reviewer",decision="reject",
+              rationale="This fixture confirms that manual review records remain separate."
+          )
+          assert decision["reviewed_artifact_sha256"]==output["artifact_sha256"]
+          assert decision["decision"]=="reject"
+          assert output["approval_status"]=="unapproved_draft"
+
+          Path("/tmp/evidence-validation-report.json").write_text(json.dumps({
+              "result":"PASS",
+              "type":"tool-message-simulated_real_frozen_MTA_source",
+              "release_id":release_id,
+              "manifest_sha256":pin.manifest_sha256,
+              "source_line_count":len(store.financial),
+              "validated_claims":len(output["claims"]),
+              "observed_tool_messages":len(output["tool_trace"]),
+              "forged_value_blocked":blocked,
+              "human_review_required":output["approval_status"]=="unapproved_draft",
+              "manual_review_binding_verified":decision["reviewed_artifact_sha256"]==output["artifact_sha256"],
+              "live_gemini_tested":False
+          },indent=2)+"\n",encoding="utf-8")
+          print("FROZEN_MTA_EVIDENCE_VALIDATION_PASSED",len(output["claims"]))
+          print("FABRICATED_VALUE_REJECTED",blocked)
+          print("HUMAN_REVIEW_STILL_REQUIRED",output["approval_status"])
+          PY
+      - name: Preserve validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sir-2024-source-bound-evidence-validation
+          path: /tmp/evidence-validation-report.json
+          retention-days: 7
+          if-no-files-found: warn
