@@ -188,8 +188,7 @@ Invalid output is blocked; valid output is rendered from source values with
 
 Human approval/rejection, when performed, is an explicit **separate** local
 decision that references the exact verified draft. It is not an LLM action
-and is not authenticated RBAC. See [evidence and human review controls]
-(docs/EVIDENCE_VALIDATION.md) for the schema and limitations. A live Gemini
+and is not authenticated RBAC. See [evidence and human review controls](docs/EVIDENCE_VALIDATION.md) for the schema and limitations. A live Gemini
 run remains to be evaluated against the frozen full release.
 
 
