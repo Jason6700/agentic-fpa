@@ -1,0 +1,7 @@
+# Reproducible, byte-for-byte research fixtures across Windows and Linux.
+# Git for Windows may otherwise rewrite LF to CRLF and invalidate trusted
+# SHA-256 checksums even though data values are unchanged.
+*.csv text eol=lf
+*.jsonl text eol=lf
+*.json text eol=lf
+uv.lock text eol=lf

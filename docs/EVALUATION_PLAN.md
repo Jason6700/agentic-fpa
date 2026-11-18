@@ -67,3 +67,7 @@ investigation cases and human-reviewed timing remain uncompleted.
 ## Required data execution mode for formal evaluation
 
 **Every live Gemini evaluation case must use `--release`, `--release-lock` and `--materiality-policy`.** An unlocked `--data-dir` invocation cannot reach the model, while explicit `--dry-run --dev-unlocked-data` output is labeled `research_data_eligible=false`. Do not include synthetic demo or unlocked development output in reported agent performance metrics. The [locked-data integration report](LOCKED_DATA_EXECUTION_VERIFICATION.md) documents the gate and archived-source test.
+
+## Pinned execution environment for formal evaluation
+
+Every research evaluation run must use `uv.lock` from a recorded Git commit, `uv==0.10.0`, `uv sync --locked --all-extras`, and a supported Python 3.11 or 3.12 interpreter. Record the **SHA-256 of the exact lockfile bytes**, interpreter patch version, OS and installed resolved package versions in evaluation provenance. No `pip install -e ".[dev]"` or automatically updated package environment should be used to measure Gemini behavior. The lock is shared across Windows/Linux; the underlying platform wheels may differ but their hashes are recorded. See [DEPENDENCY_LOCK.md](DEPENDENCY_LOCK.md).

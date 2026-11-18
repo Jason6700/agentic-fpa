@@ -66,3 +66,7 @@ Development output is labeled `research_data_eligible=false` and `llm_execution_
 ### Archived release integration result
 
 The [November 18, 2026 integration](LOCKED_DATA_EXECUTION_VERIFICATION.md) confirmed against the unchanged SIR 2024 frozen archive that trusted source loading succeeds, a live `--data-dir` request is rejected before model construction, and explicitly opted-in development data cannot be represented as research-eligible. Python 3.11 and 3.12 CI both passed 103 tests. This was not a live Gemini invocation.
+
+## Reproducible Python dependency graph
+
+The research project uses a checked-in, universal `uv.lock` covering all transitive runtime and `dev` packages. The uv resolver is fixed at `0.10.0` and `requires-python` is restricted to Python 3.11 and 3.12. Four locked CI jobs exercise Windows and Ubuntu on both versions; source data fixtures are protected from Windows line-ending changes via `.gitattributes`. Installation **must** use `uv sync --locked --all-extras`, while `uv lock --check` rejects drift between `pyproject.toml` and the lock. This pins Python package distributions, not remote model behavior, OS patch levels or hosted-runner images. [Dependency policy](DEPENDENCY_LOCK.md).

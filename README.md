@@ -31,17 +31,29 @@ Each numeric finding should cite the row's `source_ref`. For validated financial
 
 ## Run locally
 
-Requirements: Python 3.11+ and a Google AI Studio API key **only for live agent runs**.
+Requirements: **Python 3.11 or 3.12**, with the dependency resolver pinned to **uv 0.10.0**. A Google AI Studio API key is required **only for live agent runs**.
+
+**Windows PowerShell (Python 3.11 recommended):**
 
 ```powershell
 git clone https://github.com/Jason6700/agentic-fpa.git
 cd agentic-fpa
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
+py -3.11 -m pip install "uv==0.10.0"
+uv lock --check
+uv sync --locked --all-extras --python 3.11
+.\.venv\Scripts\Activate.ps1
 ```
 
-On macOS/Linux, activate with `source .venv/bin/activate`.
+**Linux/macOS:**
+
+```bash
+python3.11 -m pip install "uv==0.10.0"
+uv lock --check
+uv sync --locked --all-extras --python 3.11
+source .venv/bin/activate
+```
+
+These commands install the **exact resolved versions and package hashes from committed `uv.lock`**. Do not substitute `pip install -e ".[dev]"` for a research-evaluation environment. The repository also validates the lock on Ubuntu and Windows for both supported Python versions.
 
 **Deterministic demo (does not call an LLM):**
 
@@ -72,8 +84,9 @@ The demo agency and all numbers under `data/demo/` are **synthetic and invented 
 ## Test and inspect
 
 ```powershell
-python -m pytest -q
-python -m compileall -q src
+uv lock --check
+uv run --locked --all-extras python -m pytest -q
+uv run --locked --all-extras python -m compileall -q src
 ```
 
 Use `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, and `LANGSMITH_PROJECT` only after deliberately enabling LangSmith trace collection. Tool inputs/outputs can be transmitted to your configured tracing service, so use synthetic or authorized data.
@@ -92,6 +105,7 @@ The official public MTA sources are Statement of Operations, Monthly Ridership/T
 - [2024 SIR financial source and published-report reconciliation](docs/FINANCIAL_RECONCILIATION_SIR_2024.md)
 - [2024 SIR FP&A materiality screening calibration](docs/MATERIALITY_CALIBRATION_SIR_2024.md)
 - [Evaluation methodology](docs/EVALUATION_PLAN.md)
+- [Locked Python dependencies and controlled upgrades](docs/DEPENDENCY_LOCK.md)
 - [Locked data execution verification](docs/LOCKED_DATA_EXECUTION_VERIFICATION.md)
 - [Research milestones and portfolio roadmap](docs/ROADMAP.md)
 
@@ -204,3 +218,7 @@ invocations, not a live Gemini API call.
 ### Locked-source-only model execution
 
 The CLI rejects all live Gemini runs unless `--release`, `--release-lock` and `--materiality-policy` are supplied and verified before model construction. The agent factory independently rejects a normal `FinanceStore.from_directory()` store. Synthetic default `--dry-run` and explicitly opted-in `--data-dir --dry-run --dev-unlocked-data` runs remain supported **without an LLM** and are labeled `research_data_eligible=false`. Neither mode is admissible for formal research evaluation. See [runtime data isolation](docs/ARCHITECTURE.md#runtime-data-isolation-and-evaluation).
+
+### Fixed Python dependency graph
+
+The full dependency tree is committed in `uv.lock` (57 resolved packages, including transitive dependencies and platform-specific wheel hashes). `pyproject.toml` describes allowed ranges for **future approved upgrades**, but CI and research environments use `uv sync --locked --all-extras`, which rejects stale lockfiles. CI runs on Windows and Ubuntu with Python 3.11 and 3.12. [Dependency lock policy](docs/DEPENDENCY_LOCK.md) explains controlled updates and the remaining environment-level limitations. **No Gemini account access or model invocation was performed for dependency locking.**
