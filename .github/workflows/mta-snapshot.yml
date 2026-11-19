@@ -6,7 +6,7 @@ on:
 
 jobs:
   discover-and-freeze-candidate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write # Required only for persistent annotated Git tag registry.
     timeout-minutes: 25
@@ -15,12 +15,55 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install project
-        run: python -m pip install -e .
+      # Use the exact production dependency graph from the same uv.lock as CI.
+      - name: Install pinned uv resolver
+        run: python -m pip install "uv==0.10.0"
+      - name: Reject dependency lock drift
+        run: uv lock --check
+      - name: Install pinned ingestion runtime
+        run: uv sync --locked --no-dev --python 3.11
+      - name: Record locked snapshot environment
+        run: |
+          uv run --locked --no-dev python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import platform
+          import subprocess
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          def digest(name):
+              return hashlib.sha256(Path(name).read_bytes()).hexdigest()
+
+          lock = tomllib.loads(Path("uv.lock").read_text(encoding="utf-8"))
+          metadata = {
+              "schema_version": 1,
+              "kind": "mta_snapshot_python_execution_environment",
+              "github_sha": os.environ.get("GITHUB_SHA"),
+              "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+              "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "runner_os": os.environ.get("RUNNER_OS"),
+              "python_version": sys.version,
+              "platform": platform.platform(),
+              "uv_version": subprocess.check_output(["uv", "--version"], text=True).strip(),
+              "uv_lock_sha256": digest("uv.lock"),
+              "pyproject_sha256": digest("pyproject.toml"),
+              "locked_package_count": len(lock["package"]),
+              "install_command": "uv sync --locked --no-dev --python 3.11",
+              "script_command_prefix": "uv run --locked --no-dev python",
+          }
+          Path("/tmp/mta_dependency_environment.json").write_text(
+              json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print("LOCKED_INGESTION_ENVIRONMENT", metadata["uv_lock_sha256"])
+          print("LOCKED_PACKAGE_COUNT", metadata["locked_package_count"])
+          PY
       - name: Inspect provider agency and schema coverage
         run: |
-          python scripts/ingest_mta.py discover --year 2024 > /tmp/mta_discovery.json
-          python - <<'PY'
+          uv run --locked --no-dev python scripts/ingest_mta.py discover --year 2024 > /tmp/mta_discovery.json
+          uv run --locked --no-dev python - <<'PY'
           import json
           result = json.load(open("/tmp/mta_discovery.json", encoding="utf-8"))
           for name, item in result.items():
@@ -29,13 +72,13 @@ jobs:
       - name: Freeze uniquely identified SIR 2024 candidate
         id: freeze
         run: |
-          python scripts/ingest_mta.py freeze \
+          uv run --locked --no-dev python scripts/ingest_mta.py freeze \
             --year 2024 --plan-year 2024 \
             --release-prefix mta-sir-2024-candidate \
             --financial-agency SIR --ridership-agency SIR --overtime-agency SIR \
             --data-root /tmp/agentic-fpa-source > /tmp/mta_freeze.json
           cat /tmp/mta_freeze.json
-          python - <<'PY'
+          uv run --locked --no-dev python - <<'PY'
           import json
           import os
           from pathlib import Path
@@ -57,6 +100,7 @@ jobs:
         with:
           name: mta-sir-2024-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
+            /tmp/mta_dependency_environment.json
             /tmp/mta_discovery.json
             /tmp/mta_freeze.json
             /tmp/agentic-fpa-source/raw/
@@ -72,7 +116,8 @@ jobs:
           set -euo pipefail
           release_dir="/tmp/agentic-fpa-source/releases/$RELEASE_ID"
           manifest_sha="$(sha256sum "$release_dir/manifest.json" | awk '{print $1}')"
-          content_sha="$(python -c 'import json; print(json.load(open("/tmp/mta_freeze.json"))["data_fingerprint_sha256"])')"
+          uv_lock_sha="$(sha256sum uv.lock | awk '{print $1}')"
+          content_sha="$(uv run --locked --no-dev python -c 'import json; print(json.load(open("/tmp/mta_freeze.json"))["data_fingerprint_sha256"])')"
           tag="mta-dataset/$RELEASE_ID"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
             echo "::error::Release ID already reserved in Git: $tag"
@@ -83,6 +128,7 @@ jobs:
           git tag -a "$tag" "$GITHUB_SHA" \
             -m "MTA frozen candidate: $RELEASE_ID" \
             -m "manifest_sha256=$manifest_sha" \
+            -m "uv_lock_sha256=$uv_lock_sha" \
             -m "data_fingerprint_sha256=$content_sha" \
             -m "github_run_id=$GITHUB_RUN_ID; github_run_attempt=$GITHUB_RUN_ATTEMPT" \
             -m "Candidate only; financial reconciliation pending"
