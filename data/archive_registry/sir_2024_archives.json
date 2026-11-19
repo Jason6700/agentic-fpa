@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "verified_utc": "2026-11-19",
+  "source_repository": "Jason6700/agentic-fpa",
+  "source_workflow_run_id": 44139881966,
+  "original_artifact_expiry_utc": "2026-11-24",
+  "preservation_destination": "ChatGPT Library /Agentic FP&A/Frozen MTA Archives/",
+  "verification_method": "Downloaded original artifact ZIP; compared ZIP SHA-256; verified manifest SHA-256 against independently committed locks; validated all 6 data file SHA-256 and counts; uploaded both original ZIPs to Library and read back matching original ZIP SHA-256",
+  "copies": [
+    {
+      "attempt": 1,
+      "artifact_id": 14354391426,
+      "release_id": "mta-sir-2024-candidate-g44139881966a1-h82da89c2a46b862c",
+      "file_name": "SIR_2024_original_run_44139881966_attempt_1.zip",
+      "bytes": 74289,
+      "sha256": "783729468c2c34223881e0d28d56fc4d0611d45bc3c975e7b08dc78753166ec3",
+      "manifest_sha256": "917e5993c3a7983e9af69aca6a34a473e697d5f453cfc07efd12155be164f932"
+    },
+    {
+      "attempt": 2,
+      "artifact_id": 14353084382,
+      "release_id": "mta-sir-2024-candidate-g44139881966a2-h82da89c2a46b862c",
+      "file_name": "SIR_2024_original_run_44139881966_attempt_2.zip",
+      "bytes": 74288,
+      "sha256": "b5cf414b47a4f2ba0eb5381c27ea81f6ecc0aeb7bc42e9c227511dabf2a2ca97",
+      "manifest_sha256": "9c96806d048de83591f01c7872a53e21d4c87638318b33a4b1debde3a72f90c3"
+    }
+  ],
+  "underlying_data_byte_identical_across_attempts": true,
+  "data_sha256": {
+    "raw/financial.jsonl": "1c14a493ab7809431e205f1a40477c0c597894d82f6b549a32f177fdc816f939",
+    "raw/overtime.jsonl": "67fa22df72f6c388d88e533a9fc028cd066eb4c64241f29302f8a60fb1ebf032",
+    "raw/ridership.jsonl": "8aa0ca87a3a9e9ed3fc0d402df5fbf09ae5627f2e35fc4859ed1aaf7c16ecb3c",
+    "curated/financial.csv": "0c0dfaa7ef2c3e573620542b59015c0a7318beaecfd59977d0e1e9f45b4cbc1b",
+    "curated/overtime.csv": "f7fc3345eabda805aab2821df8230bdf68a1fdc87d900acb8d54fdd2e139a9c4",
+    "curated/ridership.csv": "e21681aa2c2823597f344fa8731049079f9f1a28bb61d24c41a91e5b5b96e61e"
+  },
+  "source_counts": {
+    "financial_jsonl": 4752,
+    "overtime_jsonl": 659,
+    "ridership_jsonl": 24
+  },
+  "curated_counts": {
+    "financial_csv": 216,
+    "overtime_csv": 12,
+    "ridership_csv": 12
+  },
+  "backup_caveat": "Library persists separately from GitHub Actions, but is not immutable WORM storage and is not an independently controlled backup; download to a second storage provider/local offline device."
+}

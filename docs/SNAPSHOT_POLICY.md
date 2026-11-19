@@ -97,3 +97,9 @@ Actual-only or Budget-only categories, listed explicitly as exceptions.
 `source_to_curated_pass_human_statement_tieout_pending` does **not** certify
 agreement to independently published MTA financial statements or establish
 accounting signoff. Existing releases are never modified by this process.
+
+## Verified November 2026 SIR 2024 original archive retention
+
+The two original source/curated releases from GitHub Actions run `44139881966` (attempts 1 and 2) were downloaded **before November 24, 2026 artifact expiry** and saved to persistent ChatGPT Library, `/Agentic FP&A/Frozen MTA Archives/`. A byte-for-byte readback verified the original ZIP SHA-256, and every CSV/JSONL hash and count was checked against manifest and source audit. The separate Git trust pins matched both original manifest hashes. Exact recovery commands, archive hashes, library filenames and caveats appear in [FROZEN_ARCHIVE_RECOVERY.md](FROZEN_ARCHIVE_RECOVERY.md), with machine-readable source file hashes at [sir_2024_archives.json](../data/archive_registry/sir_2024_archives.json).
+
+**An additional independently controlled backup remains recommended.** The Library copy resolves the impending Actions artifact expiration as the only-copy risk, but Library storage alone is not WORM/immutable and is not a substitute for a separate offline or cloud backup under the project owner's account. Do not modify original releases to incorporate later close adjustments.

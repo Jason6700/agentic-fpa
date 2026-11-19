@@ -102,6 +102,7 @@ The official public MTA sources are Statement of Operations, Monthly Ridership/T
 - [Architecture and safety model](docs/ARCHITECTURE.md)
 - [Data contracts and MTA ingestion](docs/DATA_CONTRACT.md)
 - [Frozen snapshot and update policy](docs/SNAPSHOT_POLICY.md)
+- [Preserved 2024 SIR raw/curated archives and recovery](docs/FROZEN_ARCHIVE_RECOVERY.md)
 - [2024 SIR financial source and published-report reconciliation](docs/FINANCIAL_RECONCILIATION_SIR_2024.md)
 - [2024 SIR FP&A materiality screening calibration](docs/MATERIALITY_CALIBRATION_SIR_2024.md)
 - [Evaluation methodology](docs/EVALUATION_PLAN.md)
