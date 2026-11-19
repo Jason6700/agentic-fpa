@@ -39,3 +39,8 @@ jobs:
         run: |
           uv run --locked --all-extras agentic-fpa --dry-run --agency DEMO_TRANSIT --period 2024-01
           uv run --locked --all-extras agentic-fpa --dry-run --dev-unlocked-data --data-dir data/demo --agency DEMO_TRANSIT --period 2024-01
+      - name: Smoke-test locked runtime-only MTA ingestion without network access
+        run: |
+          uv run --locked --no-dev python scripts/ingest_mta.py --help
+          uv run --locked --no-dev python scripts/ingest_mta.py discover --help
+          uv run --locked --no-dev python scripts/ingest_mta.py freeze --help

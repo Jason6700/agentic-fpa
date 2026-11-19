@@ -223,3 +223,12 @@ The CLI rejects all live Gemini runs unless `--release`, `--release-lock` and `-
 ### Fixed Python dependency graph
 
 The full dependency tree is committed in `uv.lock` (57 resolved packages, including transitive dependencies and platform-specific wheel hashes). `pyproject.toml` describes allowed ranges for **future approved upgrades**, but CI and research environments use `uv sync --locked --all-extras`, which rejects stale lockfiles. CI runs on Windows and Ubuntu with Python 3.11 and 3.12. [Dependency lock policy](docs/DEPENDENCY_LOCK.md) explains controlled updates and the remaining environment-level limitations. **No Gemini account access or model invocation was performed for dependency locking.**
+
+### Reproducible ingestion environment
+
+The manual MTA snapshot GitHub Actions workflow now uses `uv==0.10.0`
+and the committed `uv.lock` for all source discovery, data transformation
+and candidate freeze commands. It refuses stale dependency locks and records
+the lockfile SHA-256 in the candidate artifact/tag. CI checks the ingestion
+CLI using the runtime-only locked environment without fetching live MTA data.
+See [dependency-lock policy](docs/DEPENDENCY_LOCK.md).

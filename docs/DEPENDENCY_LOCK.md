@@ -113,3 +113,26 @@ evaluated separately in the later Gemini phase.
 
 This work neither accessed a Google account nor called Gemini, and it
 did not modify frozen MTA datasets, financial calculations or agent prompts.
+
+## Manual MTA snapshot acquisition uses the same pinned runtime
+
+The manual-only `.github/workflows/mta-snapshot.yml` now pins
+`uv==0.10.0`, runs `uv lock --check`, and installs production runtime
+dependencies using `uv sync --locked --no-dev --python 3.11`.
+All ingestion discovery, freeze, and validation Python commands execute via
+`uv run --locked --no-dev python`. There is **no** unpinned
+`pip install -e .` fallback in the snapshot workflow.
+
+For new candidate acquisitions, the archived artifact includes
+`mta_dependency_environment.json` recording the commit, `uv.lock`
+SHA-256, `pyproject.toml` SHA-256, Python/uv versions, runner context,
+and number of locked packages. The candidate's annotated Git tag also
+records `uv_lock_sha256` alongside its existing manifest and source
+fingerprints. These are acquisition provenance checks, **not** new financial
+source data or human approval.
+
+The existing cross-platform CI matrix also invokes
+`ingest_mta.py --help`, `discover --help` and `freeze --help`
+using production-only locked dependencies. These checks **do not**
+contact MTA, perform ingestion, create a release, or reserve a tag.
+The real acquisition workflow still requires manual dispatch.

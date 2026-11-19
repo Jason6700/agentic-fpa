@@ -103,3 +103,18 @@ accounting signoff. Existing releases are never modified by this process.
 The two original source/curated releases from GitHub Actions run `44139881966` (attempts 1 and 2) were downloaded **before November 24, 2026 artifact expiry** and saved to persistent ChatGPT Library, `/Agentic FP&A/Frozen MTA Archives/`. A byte-for-byte readback verified the original ZIP SHA-256, and every CSV/JSONL hash and count was checked against manifest and source audit. The separate Git trust pins matched both original manifest hashes. Exact recovery commands, archive hashes, library filenames and caveats appear in [FROZEN_ARCHIVE_RECOVERY.md](FROZEN_ARCHIVE_RECOVERY.md), with machine-readable source file hashes at [sir_2024_archives.json](../data/archive_registry/sir_2024_archives.json).
 
 **An additional independently controlled backup remains recommended.** The Library copy resolves the impending Actions artifact expiration as the only-copy risk, but Library storage alone is not WORM/immutable and is not a substitute for a separate offline or cloud backup under the project owner's account. Do not modify original releases to incorporate later close adjustments.
+
+## Pinned ingestion environment for future candidates
+
+The manual MTA acquisition workflow uses the checked-in `uv.lock`, refuses
+stale resolution via `uv lock --check`, installs with
+`uv sync --locked --no-dev --python 3.11`, and invokes every Python
+discovery/freeze/verification command inside that environment. A separate
+`mta_dependency_environment.json` file is included in each **new**
+candidate artifact, with the exact `uv.lock`/project file hashes and
+execution context. The corresponding **new** annotated Git tag also contains
+`uv_lock_sha256`.
+
+This control applies to future intentionally dispatched candidate runs;
+it **does not** re-download, modify or re-freeze the already-preserved
+2024 SIR research data. CI smoke-tests CLI command parsing offline.
