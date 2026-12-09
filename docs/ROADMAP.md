@@ -12,6 +12,10 @@ Brown University DSIO 2030 — final submission, December 2026.
 - Live January proof of concept and final 20-case evaluation.
 - Final report and saved evaluation evidence for grading.
 
+## Recommended next step for the Director of FP&A
+
+The completed evaluation supports a supervised SIR pilot in parallel with the existing monthly review. The director should require explicit missing-data notices, reconciliation of source discrepancies, analyst review and documented human approval. A measured comparison with manual work should determine whether expansion is justified. This pilot is recommended, not completed or authorized by the MTA.
+
 ## Outside the completed scope
 
 The study does not establish the cause of the three published-report differences, measure manual analyst productivity, test repeated-run reliability, or provide authenticated enterprise approval. The assistant is an investigative prototype rather than a production financial system. Forecasting remains outside the scope.

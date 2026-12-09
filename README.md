@@ -2,9 +2,13 @@
 
 Jason Ribero | Brown University | DSIO 2030 | December 2026
 
-## The project
+## The decision
 
-Monthly financial analysis often involves reconciling budget variances with operating information scattered across several reports. This project explores whether an AI agent can help FP&A analysts investigate those differences without compromising financial accuracy or taking over accounting decisions.
+**Intended audience: the Director of Financial Planning and Analysis (FP&A), Metropolitan Transportation Authority (MTA).**
+
+Should the Director of FP&A authorize a controlled pilot of an AI assistant for monthly budget variance analysis? At month-end, the challenge is not simply calculating variances but gathering sufficient supporting evidence to explain them. The assistant is designed to prepare that evidence without replacing the analysts' judgment or existing approval process.
+
+The results support a supervised pilot within SIR, rather than immediate adoption for official financial reporting.
 
 The assistant uses Google Gemini and LangChain to select financial and operational records from public Metropolitan Transportation Authority (MTA) data. Python calculates the financial figures and verifies the agent's proposed numeric claims against the records retrieved during that investigation. Every accepted output remains a draft for human review.
 
@@ -28,6 +32,14 @@ The first January investigation identified farebox revenue $86,343.95 below budg
 These results establish feasibility within the evaluated scope. They do not establish general reliability, causality, or a reduction in analyst time. In particular, the current structured response can omit an unsupported request without explicitly telling the analyst what was omitted.
 
 See the [evaluation summary](evaluation/README.md), [case-level scores](evaluation/case_results.csv), and [complete saved evaluation](evaluation/final_evaluation.json). The original evaluated application is preserved at [commit 7bb39f76](https://github.com/Jason6700/agentic-fpa/tree/7bb39f7652e54720dcc466a43df940932418fcce).
+
+## Recommendation to the Director of FP&A
+
+Authorize a limited, supervised pilot within SIR, starting with farebox revenue and overtime and retaining the existing monthly reporting workflow in parallel. The assistant should prepare source-linked figures; analysts should check the ledger, resolve omissions and document the explanations before authorized staff approve the final commentary. Exceptions such as the December Claims overrun warrant escalation, not an automated explanation or management action.
+
+Before relying on pilot outputs for official reporting, require explicit notices when comparisons are missing, reconcile source discrepancies to approved records and retain the ability to retrieve accounts below the screening thresholds. Authentication, access controls and a durable approval trail are prerequisites for broader deployment.
+
+Assess the pilot by comparing equivalent manual and assisted investigations, including human review and correction time. Proposed criteria for expansion are complete requested evidence, no unsupported figures in approved reports, explicit escalation of unresolved exceptions and documented human sign-off. Expand only if the comparison demonstrates useful time savings without weakening financial controls. These are recommendations, not capabilities already demonstrated or results of a completed pilot.
 
 ## How the assistant works
 

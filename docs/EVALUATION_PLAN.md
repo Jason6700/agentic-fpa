@@ -4,7 +4,7 @@
 
 Can an AI assistant help an FP&A analyst investigate monthly MTA budget variances while preserving traceable numerical accuracy and human decision authority?
 
-The original November evaluation plan is preserved in the [evaluated application commit](https://github.com/Jason6700/agentic-fpa/blob/7bb39f7652e54720dcc466a43df940932418fcce/docs/EVALUATION_PLAN.md). This page documents the evaluation actually conducted for the final report.
+The original November evaluation plan is preserved in the [evaluated application commit](https://github.com/Jason6700/agentic-fpa/blob/7bb39f7652e54720dcc466a43df940932418fcce/docs/EVALUATION_PLAN.md). This page documents the evaluation actually conducted for the final report. The report is addressed to the MTA Director of FP&A, who must decide whether the prototype warrants a controlled SIR pilot. The measured tasks are performed by the agent for analysts; the director is the decision-maker, not the application's day-to-day operator.
 
 ## Test design
 
@@ -35,3 +35,7 @@ The December 8 live evaluation completed 20/20 defined tasks, returned 256/256 r
 The predefined questions specify the desired outputs, and the scoring measures those tasks rather than autonomous discovery of unknown financial drivers. A qualitative review of representative outputs can assess their usefulness and potential risks, but is not an independent analyst user study. No measured comparison with manual FP&A work, repeated-run experiment, or production deployment was completed. No claim about analyst time savings or universal model accuracy follows from these results.
 
 The review record remains a local self-attestation, not authenticated role-based approval.
+
+## Proposed pilot assessment (not yet conducted)
+
+Use parallel manual and agent-assisted reviews of equivalent cases. Measure total analyst time, including review and corrections, and document incomplete evidence, unresolved exceptions and human sign-off. The director should require complete evidence and no unsupported figures in approved reports before expanding use. The existing evaluation does not measure these pilot outcomes.

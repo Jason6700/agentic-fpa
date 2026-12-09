@@ -1,6 +1,6 @@
 # Final evaluation — December 8, 2026
 
-The final run comprises 20 live Gemini investigations against the same frozen 2024 SIR release. It expands the January proof of concept in the draft report.
+The final run comprises 20 live Gemini investigations against the same frozen 2024 SIR release. It expands the January proof of concept in the draft report and provides the evidence for the MTA Director of FP&A's decision on whether to authorize a supervised pilot.
 
 ## Files
 
@@ -45,4 +45,8 @@ The questions explicitly request the expected metrics and allowed associations. 
 
 Use the supplementary evidence archive and [restoration instructions](../docs/FROZEN_ARCHIVE_RECOVERY.md). After installing the locked environment, run the evaluator with `--reference-only` to regenerate the reference answers without credentials. The original JSON can be inspected without an API key. Live reruns require an independently configured key and may produce different results.
 
-No direct MTA employee review or productivity study was conducted. These results are intended for evaluation of the prototype and its use by FP&A analysts, not for approving MTA financial or operational decisions.
+## Implications for the director's decision
+
+The findings support a supervised SIR pilot in parallel with existing monthly reporting, not autonomous approval or immediate production adoption. Analysts would remain responsible for checking the ledger and interpreting the evidence. The director should require explicit missing-data notices, exception escalation and human sign-off, and measure total manual versus assisted investigation time before expanding use.
+
+No direct MTA employee review or productivity study was conducted. These are proposed pilot conditions, not observed deployment results.
