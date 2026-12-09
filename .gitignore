@@ -34,3 +34,7 @@ data/releases/
 logs/
 traces/
 .langsmith/
+
+# Local evaluation reruns and extracted recovery copies
+reports/
+recovery-original/

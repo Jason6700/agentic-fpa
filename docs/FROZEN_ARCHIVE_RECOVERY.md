@@ -1,5 +1,8 @@
 # Frozen SIR 2024 raw and curated archive preservation
 
+> **Final submission — December 8, 2026:** The original attempt 1 archive is included as `SIR_2024_frozen_source.zip` inside the separate `Agentic_FPA_Final_Evaluation_Evidence.zip` supplied with the capstone. Reviewers do not need access to the author's ChatGPT Library. Extract that inner ZIP into the repository root, either rename it to `SIR_2024_original_run_44139881966_attempt_1.zip` or change the `$zip` variable in the restoration commands below. Verify the original ZIP checksum before extraction. The archival history below is retained for provenance, not as a requirement for reviewers. The application can be inspected and its saved evaluation read without a Gemini API key.
+
+
 **Completed:** November 19, 2026  
 **GitHub Actions origin:** run [44139881966](https://github.com/Jason6700/agentic-fpa/actions/runs/44139881966), attempts 1 and 2.  
 **Archive registry:** [Machine-readable checksum register](../data/archive_registry/sir_2024_archives.json)
@@ -47,9 +50,7 @@ none were inferred from a new API download.
 
 ## How to restore attempt 1 on Windows
 
-Download `SIR_2024_original_run_44139881966_attempt_1.zip` from the
-Library folder above and place it in the local repository root or a temporary
-folder. From a PowerShell terminal in the repository:
+Use the original attempt 1 archive supplied with the capstone evidence bundle (or the historical archival copy described above). Place it in the local repository root. From a PowerShell terminal in the repository:
 
 ```powershell
 $zip = ".\SIR_2024_original_run_44139881966_attempt_1.zip"
